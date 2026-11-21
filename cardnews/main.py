@@ -80,18 +80,10 @@ def main() -> None:
 
     if args.no_send or args.sample:
         return
-    from cardnews.deliver import send_gmail, send_kakao
+    from cardnews.deliver import send_gmail
 
     subject = f"[{cfg.get('brand', {}).get('title', '카드뉴스')}] {date_label} {report['headline']}"
-    errors = []
-    for fn, a in ((send_gmail, (subject, cards, report)), (send_kakao, (cards, report, date_label))):
-        try:
-            fn(*a)
-        except Exception as e:  # noqa: BLE001 — 한 채널 실패가 다른 채널을 막지 않도록
-            print(f"[send] {fn.__name__} 실패: {e}")
-            errors.append(e)
-    if errors:
-        raise SystemExit(1)
+    send_gmail(subject, cards, report)
 
 
 if __name__ == "__main__":

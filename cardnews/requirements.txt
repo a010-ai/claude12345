@@ -4,4 +4,3 @@ requests>=2.32
 PyYAML>=6.0
 Jinja2>=3.1
 playwright>=1.49
-PyNaCl>=1.5
