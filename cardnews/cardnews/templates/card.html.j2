@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --navy:#0F2340; --navy2:#1B3A66; --ink:#14181F; --sub:#5B6472; --line:#E3E7EE;
+    --bg:#F5F7FB; --card:#FFFFFF; --accent:#E8A33D;
+    --up:#D6372B; --down:#1F5FD1; --flat:#6B7280;
+    --ok:#1B8A5A; --mid:#6B7280; --warn:#D9822B; --bad:#C62E2E;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1350px}
+  body{font-family:Pretendard,"Noto Sans CJK KR","Noto Sans KR","WenQuanYi Zen Hei",sans-serif;
+       background:var(--bg);color:var(--ink);letter-spacing:-0.02em;
+       display:flex;flex-direction:column}
+  header{background:var(--navy);color:#fff;padding:48px 64px 40px;position:relative}
+  header .top{display:flex;justify-content:space-between;align-items:center;
+              font-size:26px;font-weight:600;opacity:.85}
+  header .page{background:rgba(255,255,255,.14);padding:6px 18px;border-radius:999px;font-size:22px}
+  header h1{font-size:60px;font-weight:800;line-height:1.22;margin-top:22px;word-break:keep-all}
+  header .subtitle{font-size:30px;font-weight:500;margin-top:16px;opacity:.82;line-height:1.4;word-break:keep-all}
+  header::after{content:"";position:absolute;left:64px;bottom:0;width:120px;height:8px;background:var(--accent)}
+  main{flex:1;padding:40px 64px 0;display:flex;flex-direction:column;gap:28px;min-height:0}
+  .chip{display:inline-block;font-size:24px;font-weight:700;padding:8px 18px;border-radius:10px;
+        background:var(--navy2);color:#fff}
+  .tag{display:inline-block;font-size:24px;font-weight:700;padding:8px 18px;border-radius:10px;color:#fff}
+  .t-기회,.t-긍정,.t-위험선호{background:var(--ok)} .t-중립{background:var(--mid)}
+  .t-주의,.t-위험회피{background:var(--warn)} .t-경고{background:var(--bad)}
+  /* ── 지표 그리드 ── */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .ind{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .ind .l{font-size:22px;color:var(--sub);font-weight:600}
+  .ind .v{font-size:31px;font-weight:800;margin-top:4px;white-space:nowrap}
+  .ind .c{font-size:22px;font-weight:700;display:flex;justify-content:space-between;align-items:end;margin-top:2px}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+  /* ── 박스 ── */
+  .box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 32px}
+  .box h3{font-size:26px;color:var(--navy2);font-weight:800;margin-bottom:14px;display:flex;gap:12px;align-items:center}
+  ol.three{list-style:none;counter-reset:n}
+  ol.three li{counter-increment:n;font-size:31px;font-weight:600;line-height:1.45;padding:7px 0 7px 56px;position:relative;word-break:keep-all}
+  ol.three li::before{content:counter(n);position:absolute;left:0;top:9px;width:40px;height:40px;border-radius:50%;
+        background:var(--navy);color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .toc{display:flex;flex-direction:column;gap:6px}
+  .toc div{font-size:25px;line-height:1.4;display:flex;gap:12px;align-items:baseline;word-break:keep-all}
+  .toc b{color:var(--navy2);min-width:132px;font-size:22px}
+  ul.bul{list-style:none;display:flex;flex-direction:column;gap:18px}
+  ul.bul li{font-size:33px;line-height:1.48;font-weight:500;padding-left:34px;position:relative;word-break:keep-all}
+  ul.bul li::before{content:"";position:absolute;left:4px;top:19px;width:12px;height:12px;border-radius:3px;background:var(--accent)}
+  .impl{background:#FFF7E8;border:2px solid #F2D29B;border-radius:20px;padding:26px 32px}
+  .impl h3{font-size:26px;font-weight:800;color:#9A5B00;margin-bottom:10px}
+  .impl p{font-size:30px;line-height:1.5;font-weight:600;word-break:keep-all}
+  .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .note{font-size:24px;color:var(--sub);font-weight:600}
+  .src{font-size:21px;color:var(--sub);line-height:1.5}
+  .src div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  footer{padding:22px 64px 34px;display:flex;justify-content:space-between;font-size:21px;color:var(--sub);margin-top:auto}
+  .spacer{flex:1}
+  main{overflow:hidden}
+  /* 요약 카드는 정보량이 많아 압축 */
+  .k-summary header{padding:40px 64px 34px}
+  .k-summary header h1{font-size:52px;margin-top:16px}
+  .k-summary header .subtitle{font-size:26px;margin-top:12px}
+  .k-summary main{padding-top:26px;gap:16px}
+  .k-summary .ind{padding:12px 16px;border-radius:14px}
+  .k-summary .ind .v{font-size:28px}
+  .k-summary .box{padding:20px 28px}
+  .k-summary .box h3{font-size:24px;margin-bottom:8px}
+  .k-summary ol.three li{font-size:28px;padding:5px 0 5px 52px}
+  .k-summary ol.three li::before{top:7px}
+  .k-summary .impl{padding:20px 28px}
+  .k-summary .impl h3{font-size:24px;margin-bottom:6px}
+  .k-summary .impl p{font-size:27px}
+  .k-summary .toc{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+  .k-summary .toc div{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.35}
+  .k-summary .toc b{display:block;font-size:19px;color:var(--navy2)}
+  .k-summary footer{padding:16px 64px 26px}
+</style></head>
+<body class="k-{{ kind }}">
+<header>
+  <div class="top"><span>{{ brand.title }} · {{ date_label }}</span><span class="page">{{ page }}/{{ total }}</span></div>
+  {% if kind == 'summary' %}
+    <h1>{{ d.headline }}</h1>
+    <div class="subtitle">오늘의 시장 분위기 &nbsp;<span class="tag t-{{ d.mood }}">{{ d.mood }}</span></div>
+  {% elif kind == 'topic' %}
+    <div style="margin-top:22px"><span class="chip">{{ d.category }}</span></div>
+    <h1 style="margin-top:16px">{{ d.title }}</h1>
+    <div class="subtitle">{{ d.subtitle }}</div>
+  {% else %}
+    <div style="margin-top:22px" class="meta"><span class="chip">워치리스트</span>
+      {% if d.group %}<span class="chip" style="background:var(--accent);color:var(--navy)">{{ d.group }}</span>{% endif %}</div>
+    <h1 style="margin-top:16px">{{ d.name }}</h1>
+    <div class="subtitle">{{ d.title }}</div>
+  {% endif %}
+</header>
+
+<main>
+{% if kind == 'summary' %}
+  {% if market %}
+  <div class="grid">
+    {% for m in market[:8] %}
+    <div class="ind"><div class="l">{{ m.label }}</div><div class="v">{{ m.value }}</div>
+      <div class="c {{ m.dir }}"><span>{{ '▲' if m.dir=='up' else '▼' if m.dir=='down' else '−' }} {{ m.change }}</span>{{ m.svg|safe }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="box"><h3>3줄 요약</h3>
+    <ol class="three">{% for l in d.three_lines[:3] %}<li>{{ l }}</li>{% endfor %}</ol></div>
+  <div class="impl"><h3>IB본부 체크포인트</h3><p>{{ d.ib_view }}</p></div>
+  <div class="box" style="padding:22px 32px"><h3>오늘의 카드</h3>
+    <div class="toc">
+      {% for t in d.topics %}<div><b>{{ loop.index + 1 }} · {{ t.category }}</b>{{ t.title }}</div>{% endfor %}
+      {% if d.companies %}<div><b>{{ d.topics|length + 2 }}~ · 워치리스트</b>{{ d.companies|map(attribute='name')|join(' · ') }}</div>{% endif %}
+    </div></div>
+{% else %}
+  <div class="meta">
+    <span class="tag t-{{ d.risk or d.signal }}">{{ '본부 영향: ' if kind=='topic' else '시그널: ' }}{{ d.risk or d.signal }}</span>
+    {% if d.note %}<span class="note">메모 · {{ d.note }}</span>{% endif %}
+  </div>
+  <div class="box"><ul class="bul">{% for b in d.bullets[:4] %}<li>{{ b }}</li>{% endfor %}</ul></div>
+  <div class="impl"><h3>{{ 'IB본부 시사점' if kind=='topic' else '보유·검토 관점' }}</h3><p>{{ d.ib_implication }}</p></div>
+  <div class="spacer"></div>
+  {% if d.sources %}
+  <div class="src"><b>출처</b>{% for s in d.sources %}<div>· {{ s.publisher }} 「{{ s.title }}」</div>{% endfor %}</div>
+  {% endif %}
+{% endif %}
+</main>
+<footer><span>{{ brand.team }} · 내부 참고용</span><span>AI 요약 · 원문 확인 필요</span></footer>
+</body></html>

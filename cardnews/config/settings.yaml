@@ -1,0 +1,54 @@
+# 카드뉴스 전체 설정
+
+brand:
+  title: "IB본부 모닝 브리핑"
+  team: "IB금융본부"          # 카드 하단 서명
+
+# Claude 분석 설정
+llm:
+  model: claude-opus-5-5
+  effort: high
+  max_topics: 5               # 세부 주제 카드 수 (요약 1장 + 주제 N장)
+  max_company_cards: 6        # 워치리스트 카드 최대 수
+
+# 시장 지표 (Yahoo Finance 심볼) — 요약 카드 상단에 표시
+indicators:
+  - { symbol: "^KS11",  label: "KOSPI" }
+  - { symbol: "^KQ11",  label: "KOSDAQ" }
+  - { symbol: "KRW=X",  label: "원/달러", digits: 1 }
+  - { symbol: "^GSPC",  label: "S&P500" }
+  - { symbol: "^IXIC",  label: "나스닥" }
+  - { symbol: "^TNX",   label: "美10년물", digits: 3, unit: "%" }
+  - { symbol: "CL=F",   label: "WTI", digits: 2 }
+  - { symbol: "GC=F",   label: "금", digits: 1 }
+
+# 한국은행 ECOS 금리 (ECOS_API_KEY 시크릿이 있을 때만 사용)
+ecos_rates:
+  - { stat: "817Y002", item: "010200000", label: "국고채3년" }
+  - { stat: "817Y002", item: "010300000", label: "회사채AA-" }
+  - { stat: "817Y002", item: "010502000", label: "CD91일" }
+
+# 시황 뉴스 검색어 — 저축은행 IB(인수금융·구조화·PF·메자닌) 관점
+market_queries:
+  - 기준금리 한국은행
+  - 국고채 금리 회사채
+  - 미국 증시 연준
+  - 원달러 환율
+  - 부동산 PF 브릿지론
+  - 저축은행 연체율 건전성
+  - 인수금융 LBO 리파이낸싱
+  - 사모펀드 PEF 인수 매각
+  - 구조화금융 유동화 ABSTB PF-ABCP
+  - 회사채 수요예측 신용등급
+  - 메자닌 CB BW 발행
+  - 벤처투자 시리즈 투자유치
+  - IPO 공모 상장
+  - 금융위원회 금감원 저축은행 규제
+
+# 우선 반영할 언론사 (가중치)
+preferred_sources: [더벨, 딜사이트, 인베스트조선, 마켓인사이트, 이데일리, 한국경제, 매일경제, 연합인포맥스, 머니투데이, 서울경제]
+
+news:
+  lookback_hours: 30          # 몇 시간 이내 기사를 볼지
+  per_query: 12               # 검색어당 기사 수
+  per_company: 8
