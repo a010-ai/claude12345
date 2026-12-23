@@ -32,8 +32,8 @@
 - `save()`는 매번 배열 전체를 덮어씁니다. 필드 구조를 바꿀 때는 기존 데이터와의 호환을 지킬 것.
 - 기업 필드: id, name, industry, code, type, crno, bizYear, maturity, team, manager, grade, score, change, listed, market,
   acqPrice, prevClose, priceDate, stopLoss, lastCheck, nextCheck, fin[], finSource, finBS[], finIS[], disc[], news[], triggers[], logs[]
-- 추가 필드(선택): archived(전량 매도되어 "이력"으로 표시, 손익·조기경보 집계 제외), holdings[{name,team,qty,lockup,tradableDate}](일임별 보유현황), holdingsDate(보유수량 기준일)
-- manager(담당자)는 화면에서 더 이상 쓰지 않습니다. 기존 데이터에 값이 남아 있을 수 있습니다.
+- 추가 필드(선택): archived(전량 매도되어 "이력"으로 표시, 손익·조기경보 집계 제외), holdings[{name,team,manager,qty,lockup,tradableDate}](일임별 보유현황), holdingsDate(보유수량 기준일)
+- 담당자는 일임별(holdings[].manager)로만 표시합니다. 기업 단위 manager 필드는 화면에서 쓰지 않으며 기존 값이 남아 있을 수 있습니다. 실명은 이 저장소에 적지 않습니다.
 - 관리팀(team): 마크·아너스일임은 IB금융2팀, 나머지 일임은 IB금융1팀. 두 팀에 걸치면 `IB금융1팀, IB금융2팀`.
 - 일임 보유수량을 적을 때는 기준일을 함께 기재합니다.
 

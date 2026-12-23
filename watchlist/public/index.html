@@ -1246,8 +1246,8 @@ function renderCompany(){
     const hSec=el('div','section');
     hSec.appendChild(secHead('일임별 보유현황',`총 ${total.toLocaleString()}주${c.holdingsDate?` · ${esc(c.holdingsDate)} 기준`:''}`));
     const ht=el('table','fin-table');
-    ht.innerHTML=`<thead><tr><th>일임</th><th>관리팀</th><th>보유수량</th><th>락업</th><th>매매가능일</th></tr></thead><tbody>${
-      hs.map(h=>`<tr><td>${esc(h.name)}</td><td>${esc(h.team)}</td><td class="num">${(+h.qty||0).toLocaleString()}주</td><td>${esc(h.lockup||'-')}</td><td class="num">${esc(h.tradableDate||'-')}</td></tr>`).join('')
+    ht.innerHTML=`<thead><tr><th>일임</th><th>관리팀</th><th>담당자</th><th>보유수량</th><th>락업</th><th>매매가능일</th></tr></thead><tbody>${
+      hs.map(h=>`<tr><td>${esc(h.name)}</td><td>${esc(h.team)}</td><td>${esc(h.manager||'미지정')}</td><td class="num">${(+h.qty||0).toLocaleString()}주</td><td>${esc(h.lockup||'-')}</td><td class="num">${esc(h.tradableDate||'-')}</td></tr>`).join('')
     }</tbody>`;
     hSec.appendChild(ht);left.appendChild(hSec);
   }
