@@ -128,6 +128,7 @@ input,select,textarea{font-family:inherit;font-size:14px}
 .board{overflow:hidden}
 .b-row{display:grid;grid-template-columns:14px 1.6fr 1fr .9fr 60px 106px 92px;align-items:center;gap:14px;padding:0 18px 0 0;border-bottom:1px solid var(--line-soft);position:relative;cursor:pointer;transition:background .1s}
 .listed-tag{font-size:11px;font-weight:600;color:var(--muted)}
+.hist-tag{background:var(--line-soft);color:var(--muted);font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;white-space:nowrap}
 .listed-tag.is-listed{color:var(--brand-ink)}
 .b-row:last-child{border-bottom:none}
 .b-row:hover{background:#FFF8F2}
@@ -478,7 +479,6 @@ input,select,textarea{font-family:inherit;font-size:14px}
           </select>
         </div>
       </div>
-      <div class="field"><label>담당자</label><input type="text" id="f-mgr" placeholder="예) 김심사"></div>
       <div class="field">
         <label>상장 여부</label>
         <select id="f-listed">
@@ -776,24 +776,30 @@ function trendMark(d,inv){
 }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
 
+/* ---- 이력(전량 매도) · 관리팀 ---- */
+const isLive=c=>!c.archived;
+const histTag=c=>c.archived?' <span class="tag hist-tag">이력</span>':'';
+const teamList=list=>[...new Set(list.flatMap(c=>(c.team||'').split(',').map(t=>t.trim()).filter(Boolean)))].sort();
+const noPrice=c=>c.archived?'매도 완료':c.listed?'취득단가 미입력':'비상장';
+
 function visibleCompanies(){
   let list=state.companies.slice();
   if(state.query){const q=state.query.toLowerCase();list=list.filter(c=>c.name.toLowerCase().includes(q)||(c.industry||'').toLowerCase().includes(q));}
   if(state.filter!=='all')list=list.filter(c=>c.grade===state.filter);
   if(state.typeFilter!=='all')list=list.filter(c=>c.type===state.typeFilter);
-  return list.sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+  return list.sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
 }
 
 /* ============ Sidebar refresh ============ */
 function refreshSidebar(){
-  const alerts=state.companies.filter(c=>c.grade==='alert'||c.grade==='caution').length;
+  const alerts=state.companies.filter(c=>isLive(c)&&(c.grade==='alert'||c.grade==='caution')).length;
   $('#nav-ews-count').textContent=alerts;
   $('#nav-list-count').textContent=state.companies.length;
   document.querySelectorAll('[data-type-count]').forEach(b=>{
     const t=b.getAttribute('data-type-count');
     b.textContent=state.companies.filter(c=>c.type===t).length;
   });
-  const mini=state.companies.filter(c=>c.grade==='alert'||c.grade==='caution')
+  const mini=state.companies.filter(c=>isLive(c)&&(c.grade==='alert'||c.grade==='caution'))
     .sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]);
   const wrap=$('#mini-list');wrap.innerHTML='';
   if(!mini.length){wrap.innerHTML='<div style="font-size:12px;color:var(--faint)">주의 이상 기업이 없습니다</div>';return;}
@@ -840,17 +846,17 @@ function renderDashboard(){
   const cos=state.companies;
   const typed=state.typeFilter&&state.typeFilter!=='all';
   const scope=typed?cos.filter(c=>c.type===state.typeFilter):cos;
-  const alertN=scope.filter(c=>c.grade==='alert').length;
-  const cautionN=scope.filter(c=>c.grade==='caution').length;
-  const dueSoon=scope.filter(c=>{if(!c.nextCheck)return false;const n=daysUntil(c.nextCheck);return n>=0&&n<=7;}).length;
-  const overdue=scope.filter(c=>c.nextCheck&&daysUntil(c.nextCheck)<0).length;
+  const alertN=scope.filter(c=>isLive(c)&&c.grade==='alert').length;
+  const cautionN=scope.filter(c=>isLive(c)&&c.grade==='caution').length;
+  const dueSoon=scope.filter(c=>{if(c.archived||!c.nextCheck)return false;const n=daysUntil(c.nextCheck);return n>=0&&n<=7;}).length;
+  const overdue=scope.filter(c=>isLive(c)&&c.nextCheck&&daysUntil(c.nextCheck)<0).length;
   const stopBreached=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='breached';}).length;
   const stopNear=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='near';}).length;
   const listedN=scope.filter(c=>c.listed).length;
 
   // stat strip (선택 유형 기준)
   const stats=el('div','stats');
-  stats.appendChild(statCard(typed?`${state.typeFilter} 기업`:'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 담당 ${new Set(scope.map(c=>c.manager)).size}명`));
+  stats.appendChild(statCard(typed?`${state.typeFilter} 기업`:'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 관리팀 ${teamList(scope).length}개`));
   stats.appendChild(statCard('경보 · 주의',`${alertN+cautionN}`,'건',`경보 ${alertN} · 주의 ${cautionN}`,(alertN?'alert-accent':cautionN?'caution-accent':'')));
   stats.appendChild(statCard('손절선 알림',stopBreached,'건',`이탈 ${stopBreached} · 근접 ${stopNear}`,(stopBreached?'alert-accent':stopNear?'caution-accent':'')));
   stats.appendChild(statCard(typed?'상장 기업':'금주 점검예정',typed?listedN:dueSoon,typed?'개':'건',typed?`비상장 ${scope.length-listedN} · 손절추적 대상 ${listedN}`:`향후 7일 이내 · 기한 경과 ${overdue}건`));
@@ -941,8 +947,8 @@ function boardRow(c){
     <span class="b-accent" style="background:${G.color}"></span>
     <span></span>
     <div class="b-cell">
-      <div class="b-name">${esc(c.name)}</div>
-      <div class="b-sub">${esc(c.type)}<span class="sep">·</span>${esc(c.industry||'-')}<span class="sep">·</span>${esc(c.manager||'-')}</div>
+      <div class="b-name">${esc(c.name)}${histTag(c)}</div>
+      <div class="b-sub">${esc(c.type)}<span class="sep">·</span>${esc(c.industry||'-')}<span class="sep">·</span>${esc(c.team||'관리팀 미지정')}</div>
     </div>
     <div class="b-cell hide-sm">
       <div class="vitals">
@@ -954,7 +960,7 @@ function boardRow(c){
     </div>
     <div class="b-cell hide-sm">${gradeChip(c.grade)}</div>
     <div class="b-cell hide-sm"><span class="listed-tag${c.listed?' is-listed':''}">${c.listed?(c.market?esc(c.market):'상장'):'비상장'}</span></div>
-    <div class="b-cell exp">${(()=>{const pd=priceDelta(c);if(!pd)return '<span style="color:var(--faint);font-size:11.5px">비상장</span>';let s=`<div class="price-tag ${priceCls(pd.dir)}" style="justify-content:flex-end">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</div>`;const ss=stopStatus(c);if(ss&&ss.level==='breached')s+=`<div class="stop-flag breached">손절선 이탈</div>`;else if(ss&&ss.level==='near')s+=`<div class="stop-flag near">손절 근접</div>`;return s;})()}</div>
+    <div class="b-cell exp">${(()=>{const pd=priceDelta(c);if(!pd)return '<span style="color:var(--faint);font-size:11.5px">'+noPrice(c)+'</span>';let s=`<div class="price-tag ${priceCls(pd.dir)}" style="justify-content:flex-end">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</div>`;const ss=stopStatus(c);if(ss&&ss.level==='breached')s+=`<div class="stop-flag breached">손절선 이탈</div>`;else if(ss&&ss.level==='near')s+=`<div class="stop-flag near">손절 근접</div>`;return s;})()}</div>
     <div class="b-cell">
       <div class="score-wrap">
         <div class="score-bar"><i style="width:${c.score}%;background:${scoreColor(c.score)}"></i></div>
@@ -968,7 +974,7 @@ function scoreColor(s){if(s>=75)return'var(--normal)';if(s>=60)return'var(--watc
 
 /* --- 주가 추적: 취득단가 대비 전일종가 증감 --- */
 function priceDelta(c){
-  if(!c||!c.listed)return null;
+  if(!c||!c.listed||c.archived)return null;
   const acq=+c.acqPrice,prev=+c.prevClose;
   if(!acq||!prev)return null;
   const diff=prev-acq, rate=diff/acq*100;
@@ -1002,7 +1008,7 @@ function autoIndustry(name){
 
 /* --- 손절선 상태 --- */
 function stopStatus(c){
-  if(!c||!c.listed||!c.stopLoss||!c.prevClose)return null;
+  if(!c||c.archived||!c.listed||!c.stopLoss||!c.prevClose)return null;
   const sl=+c.stopLoss, prev=+c.prevClose;
   const gap=(prev-sl)/sl*100; // 전일종가가 손절선 대비 몇 % 위인지
   const level = prev<=sl ? 'breached' : (gap<=10 ? 'near' : 'safe');
@@ -1012,7 +1018,7 @@ function stopStatus(c){
 
 function collectFeed(){
   const evts=[];
-  state.companies.forEach(c=>{
+  state.companies.filter(isLive).forEach(c=>{
     const ss=stopStatus(c);
     if(ss&&ss.level==='breached')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--alert)',text:`[손절] 전일종가 ${fmtWon(c.prevClose)}원이 손절선 ${fmtWon(c.stopLoss)}원 이탈 (${fmtRate(ss.gap)})`,rank:4,tag:'손절'});
     else if(ss&&ss.level==='near')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--watch)',text:`[손절] 손절선 ${fmtWon(c.stopLoss)}원 근접 · 전일종가 대비 ${fmtRate(ss.gap)}`,rank:2,tag:'손절'});
@@ -1044,7 +1050,7 @@ function renderEWS(){
   const body=el('div');
   body.innerHTML=`<div class="b-row head" style="grid-template-columns:14px 1.5fr 90px 1fr 90px 96px">
     <span></span><span>기업</span><span>등급</span><span>활성 트리거</span><span style="text-align:right">등급변동</span><span style="text-align:right">건전성</span></div>`;
-  const sorted=state.companies.slice().sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+  const sorted=state.companies.slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
   if(!sorted.length)body.innerHTML+='<div style="padding:40px;text-align:center;color:var(--muted)">등록된 기업이 없습니다</div>';
   sorted.forEach(c=>{
     const trig=(c.triggers||[]).filter(t=>t.lv!=='info');
@@ -1056,7 +1062,7 @@ function renderEWS(){
     const chg=chval>0?`<span class="trend up">▲ ${chval}</span>`:chval<0?`<span class="trend down">▼ ${Math.abs(chval)}</span>`:`<span class="trend flat">—</span>`;
     const r=el('div','b-row');r.style.gridTemplateColumns='14px 1.5fr 90px 1fr 90px 96px';
     r.innerHTML=`<span class="b-accent" style="background:${GRADES[c.grade].color}"></span><span></span>
-      <div class="b-cell"><div class="b-name">${esc(c.name)}</div><div class="b-sub">${esc(c.industry||'')}</div></div>
+      <div class="b-cell"><div class="b-name">${esc(c.name)}${histTag(c)}</div><div class="b-sub">${esc(c.industry||'')}</div></div>
       <div class="b-cell">${gradeChip(c.grade)}</div>
       <div class="b-cell" style="font-size:12.5px;color:var(--muted)">${trigTxt.length?trigTxt.join(' · '):'<span style="color:var(--faint)">없음</span>'}</div>
       <div class="b-cell" style="text-align:right">${chg}</div>
@@ -1088,7 +1094,7 @@ function renderCriteria(){
       <dd>${gradeChip('caution')}</dd><dd class="rep-p">재무·공시·뉴스상 주의 신호가 감지된 상태</dd><dd class="mono" style="text-align:right">52 / 100</dd>
       <dd>${gradeChip('alert')}</dd><dd class="rep-p">부도·자본잠식 등 중대한 위험 신호가 감지된 상태</dd><dd class="mono" style="text-align:right">36 / 100</dd>
     </div>
-    <p style="font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.5">등급은 관심기업 등록 시 담당자가 직접 지정하거나, 기업 상세 화면의 "사후관리 이력 추가"에서 조정할 수 있습니다. 아래 공시·뉴스 자동 분류는 등급을 자동으로 바꾸지는 않고, 대시보드의 조기경보 피드에 노출되는 참고 신호입니다.</p>`;
+    <p style="font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.5">등급은 관심기업 등록 시 직접 지정하거나, 기업 상세 화면의 "사후관리 이력 추가"에서 조정할 수 있습니다. 아래 공시·뉴스 자동 분류는 등급을 자동으로 바꾸지는 않고, 대시보드의 조기경보 피드에 노출되는 참고 신호입니다.</p>`;
   gradeSec.appendChild(gradeBody);
   frag.appendChild(gradeSec);
 
@@ -1182,7 +1188,7 @@ function renderCompany(){
           ${c.code?`<span class="tag mono">${esc(c.code)}</span>`:''}
           ${c.listed?`<span class="tag">상장${c.market?' · '+esc(c.market):''}</span>`:'<span class="tag">비상장</span>'}
           ${c.team?`<span class="tag">${esc(c.team)}</span>`:''}
-          <span class="tag">담당 ${esc(c.manager||'-')}</span>
+          ${c.archived?'<span class="tag hist-tag">이력 · 전량 매도</span>':''}
         </div>
       </div>
       <div class="dh-actions">
@@ -1203,7 +1209,7 @@ function renderCompany(){
   const left=el('div');const right=el('div');
 
   // 주가 추적 (상장기업)
-  if(c.listed){
+  if(c.listed&&isLive(c)){
     const priceSec=el('div','section');
     priceSec.appendChild(secHead('주가 추적',`종목코드 ${esc(c.code||'-')} · 시세연동`,`${c.demo?'<span class="demo-flag">데모</span>':''}<button class="btn btn-ghost" id="btn-edit-price" style="padding:6px 11px;font-size:12.5px">취득단가·종가 수정</button>`));
     const pd=priceDelta(c);
@@ -1234,6 +1240,18 @@ function renderCompany(){
     left.appendChild(priceSec);
   }
 
+  // 일임별 보유현황
+  if((c.holdings||[]).length){
+    const hs=c.holdings,total=hs.reduce((n,h)=>n+(+h.qty||0),0);
+    const hSec=el('div','section');
+    hSec.appendChild(secHead('일임별 보유현황',`총 ${total.toLocaleString()}주${c.holdingsDate?` · ${esc(c.holdingsDate)} 기준`:''}`));
+    const ht=el('table','fin-table');
+    ht.innerHTML=`<thead><tr><th>일임</th><th>관리팀</th><th>보유수량</th><th>락업</th><th>매매가능일</th></tr></thead><tbody>${
+      hs.map(h=>`<tr><td>${esc(h.name)}</td><td>${esc(h.team)}</td><td class="num">${(+h.qty||0).toLocaleString()}주</td><td>${esc(h.lockup||'-')}</td><td class="num">${esc(h.tradableDate||'-')}</td></tr>`).join('')
+    }</tbody>`;
+    hSec.appendChild(ht);left.appendChild(hSec);
+  }
+
   // 사후관리 이력 (최신순)
   const logs=(c.logs||[]).map((l,i)=>({l,i})).sort((a,b)=>(b.l.date||'').localeCompare(a.l.date||'')||b.i-a.i).map(x=>x.l);
   const logSec=el('div','section');
@@ -1242,7 +1260,7 @@ function renderCompany(){
   logs.forEach(l=>{
     logSec.appendChild(el('div','list-row',`<div class="lr-date">${esc(fmtDate(l.date))}</div>
       <div class="lr-body"><div class="lr-title" style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;line-height:1.6">${esc(l.note)}</div>
-        <div class="lr-meta"><span class="pill info">${esc(l.cat)}</span>${esc(l.author)}</div></div>`));
+        <div class="lr-meta"><span class="pill info">${esc(l.cat)}</span></div></div>`));
   });
   left.appendChild(logSec);
 
@@ -1368,7 +1386,7 @@ function secHead(title,cnt,right){
 function openCompany(id){state.current=id;state.view='company';window.scrollTo(0,0);render();}
 
 function openAdd(){
-  ['f-name','f-code','f-mgr','f-acq','f-prev','f-stop','f-crno'].forEach(i=>{const e=$('#'+i);if(e)e.value='';});
+  ['f-name','f-code','f-acq','f-prev','f-stop','f-crno'].forEach(i=>{const e=$('#'+i);if(e)e.value='';});
   $('#f-industry').value='자동 분류';
   $('#f-type').value='공모주일임';$('#f-grade').value='normal';$('#f-maturity').value='';
   $('#f-team').value='IB금융1팀';
@@ -1389,14 +1407,14 @@ function saveCompany(){
   const co={
     id:'c'+Date.now(),name,industry:autoIndustry(name),code:$('#f-code').value.trim(),
     type:$('#f-type').value,maturity:$('#f-maturity').value,crno,bizYear,
-    team:$('#f-team').value,manager:$('#f-mgr').value.trim()||'미지정',grade,score:scoreByGrade,change:0,
+    team:$('#f-team').value,grade,score:scoreByGrade,change:0,
     listed:isListed,acqPrice:isListed?(+$('#f-acq').value||0):0,prevClose:isListed?(+$('#f-prev').value||0):0,stopLoss:isListed?(+$('#f-stop').value||0):0,priceDate:isListed?prevWeekday():'',
     lastCheck:today(),nextCheck:'',
     fin:[
       {k:'매출액',v:'집계중',d:null},{k:'영업이익',v:'집계중',d:null},
       {k:'부채비율',v:'집계중',d:null,inv:true},{k:'이자보상배율',v:'집계중',d:null},{k:'유동비율',v:'집계중',d:null}],
     disc:[],news:[],triggers:grade==='normal'?[]:[{lv:grade==='alert'?'alert':'warn',t:'초기 등급 지정',d:'등록 시 '+GRADES[grade].label+' 등급으로 지정됨 · 세부 트리거 점검 필요'}],
-    logs:[{date:today(),cat:'정기점검',author:$('#f-mgr').value.trim()||'미지정',note:'관심기업으로 신규 등록. 공개 재무정보·공시·뉴스 모니터링 활성화. 초기 등급: '+GRADES[grade].label+'.'}]
+    logs:[{date:today(),cat:'정기점검',note:'관심기업으로 신규 등록. 공개 재무정보·공시·뉴스 모니터링 활성화. 초기 등급: '+GRADES[grade].label+'.'}]
   };
   state.companies.push(co);save();closeModals();
   state.view='dashboard';state.filter='all';render();
@@ -1439,7 +1457,6 @@ function addLogPrompt(id){
         <div class="field"><label>구분</label><select id="l-cat"><option>정기점검</option><option>현장실사</option><option>재무리뷰</option><option>약정점검</option><option>등급조정</option><option>기타</option></select></div>
         <div class="field"><label>점검일</label><input type="date" id="l-date" value="${today()}"></div>
       </div>
-      <div class="field"><label>담당자</label><input type="text" id="l-author" value="${esc(c.manager)}"></div>
       <div class="field"><label>내용</label><textarea id="l-note" placeholder="점검 내용, 특이사항, 조치사항 등을 기록합니다"></textarea></div>
       <div class="field">
         <label>등급 조정 <span class="hint">· 선택</span></label>
@@ -1453,7 +1470,7 @@ function saveLog(id){
   const c=state.companies.find(x=>x.id===id);if(!c)return;
   const note=$('#l-note').value.trim();
   if(!note){$('#l-note').focus();$('#l-note').style.borderColor='var(--alert)';return;}
-  const log={date:$('#l-date').value||today(),cat:$('#l-cat').value,author:$('#l-author').value.trim()||c.manager,note};
+  const log={date:$('#l-date').value||today(),cat:$('#l-cat').value,note};
   c.logs=c.logs||[];c.logs.push(log);
   const ng=$('#l-grade').value;
   if(ng&&ng!==c.grade){
@@ -1521,11 +1538,14 @@ function editInfoPrompt(id){
         <div class="field">
           <label>관리팀</label>
           <select id="i-team">
-            <option${c.team==='IB금융1팀'?' selected':''}>IB금융1팀</option><option${c.team==='IB금융2팀'?' selected':''}>IB금융2팀</option><option${c.team==='IB금융3팀'?' selected':''}>IB금융3팀</option>
+            ${['','IB금융1팀','IB금융2팀','IB금융3팀','IB금융1팀, IB금융2팀'].map(t=>`<option value="${t}"${(c.team||'')===t?' selected':''}>${t||'미지정'}</option>`).join('')}
           </select>
         </div>
       </div>
-      <div class="field"><label>담당자</label><input type="text" id="i-mgr" value="${esc(c.manager||'')}"></div>
+      <div class="field">
+        <label>보유 상태</label>
+        <select id="i-archived"><option value="">보유 중</option><option value="1"${c.archived?' selected':''}>이력 (전량 매도)</option></select>
+      </div>
       <div class="field-2">
         <div class="field"><label>법인등록번호 <span class="hint">· 13자리</span></label><input type="text" id="i-crno" value="${esc(c.crno||'')}" maxlength="13"></div>
         <div class="field"><label>사업연도</label><input type="number" id="i-bizyear" value="${esc(c.bizYear||'')}" min="2000" max="2100"></div>
@@ -1546,7 +1566,7 @@ function saveInfo(id){
   c.industry=$('#i-industry').value.trim()||'자동 분류';
   c.maturity=$('#i-maturity').value;
   c.team=$('#i-team').value;
-  c.manager=$('#i-mgr').value.trim()||'미지정';
+  c.archived=$('#i-archived').value==='1';
   c.crno=$('#i-crno').value.trim();
   c.bizYear=$('#i-bizyear').value.trim();
   save();restoreAddModal();render();openCompany(id);
@@ -1645,7 +1665,7 @@ function openReport(id){
     <div style="border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px">
       <div class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">오케이저축은행 IB금융본부 · 자산사후관리 보고서</div>
       <h2 style="font-size:22px;font-weight:700;margin-top:6px">${esc(c.name)} 사후관리 현황</h2>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 ${today().replace(/-/g,'.')} · 담당 ${esc(c.manager)} · 현재등급 ${GRADES[c.grade].label}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 ${today().replace(/-/g,'.')} · 관리팀 ${esc(c.team||'미지정')} · 현재등급 ${GRADES[c.grade].label}${c.archived?' · 이력(전량 매도)':''}</div>
     </div>
     <div class="rep-sec"><h4>1. 투자개요</h4>
       <dl class="rep-kv">
@@ -1653,7 +1673,7 @@ function openReport(id){
         <dt>딜 유형</dt><dd>${esc(c.type)}</dd>
         <dt>만기일</dt><dd>${c.maturity?c.maturity.replace(/-/g,'.'):'-'}</dd>
         <dt>건전성 스코어</dt><dd class="mono">${c.score} / 100</dd>
-        ${(()=>{const pd=priceDelta(c);if(!pd)return c.listed?'<dt>주가</dt><dd>취득단가·종가 미입력</dd>':'<dt>상장 여부</dt><dd>비상장</dd>';return `<dt>취득단가</dt><dd class="mono">${fmtWon(pd.acq)} 원</dd><dt>전일종가</dt><dd class="mono">${fmtWon(pd.prev)} 원 ${c.priceDate?'('+fmtDate(c.priceDate)+')':''}</dd><dt>취득단가 대비</dt><dd class="mono ${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)} (${pd.diff>0?'+':''}${fmtWon(pd.diff)}원)</dd>${(()=>{const ss=stopStatus(c);if(!ss)return '<dt>손절선</dt><dd>미설정</dd>';return `<dt>손절선</dt><dd class="mono">${fmtWon(ss.sl)} 원</dd><dt>손절선 상태</dt><dd class="mono ${ss.level==='breached'?'price-down':''}">${ss.label} (전일종가 대비 ${fmtRate(ss.gap)})</dd>`;})()}`;})()}
+        ${(()=>{const pd=priceDelta(c);if(!pd)return c.archived?'<dt>보유 상태</dt><dd>이력 (전량 매도)</dd>':c.listed?'<dt>주가</dt><dd>취득단가·종가 미입력</dd>':'<dt>상장 여부</dt><dd>비상장</dd>';return `<dt>취득단가</dt><dd class="mono">${fmtWon(pd.acq)} 원</dd><dt>전일종가</dt><dd class="mono">${fmtWon(pd.prev)} 원 ${c.priceDate?'('+fmtDate(c.priceDate)+')':''}</dd><dt>취득단가 대비</dt><dd class="mono ${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)} (${pd.diff>0?'+':''}${fmtWon(pd.diff)}원)</dd>${(()=>{const ss=stopStatus(c);if(!ss)return '<dt>손절선</dt><dd>미설정</dd>';return `<dt>손절선</dt><dd class="mono">${fmtWon(ss.sl)} 원</dd><dt>손절선 상태</dt><dd class="mono ${ss.level==='breached'?'price-down':''}">${ss.label} (전일종가 대비 ${fmtRate(ss.gap)})</dd>`;})()}`;})()}
       </dl>
     </div>
     <div class="rep-sec"><h4>2. 조기경보(EWS) 현황</h4>
@@ -1695,9 +1715,9 @@ function openTypeReport(type){
 
   const rows=list.map(c=>{
     const pd=priceDelta(c);const ss=stopStatus(c);
-    const rateTxt=pd?`<span class="${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</span>`:'<span style="color:var(--faint)">비상장</span>';
+    const rateTxt=pd?`<span class="${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</span>`:'<span style="color:var(--faint)">'+noPrice(c)+'</span>';
     const stopTxt=ss?(ss.level==='breached'?'<span class="price-down">이탈</span>':ss.level==='near'?'<span style="color:var(--watch-ink)">근접</span>':'여유'):'-';
-    return `<tr><td>${esc(c.name)}</td><td>${GRADES[c.grade].label}</td><td class="num">${c.score}</td><td class="num">${rateTxt}</td><td>${stopTxt}</td><td class="num">${c.lastCheck?c.lastCheck.replace(/-/g,'.').slice(2):'-'}</td></tr>`;
+    return `<tr><td>${esc(c.name)}${c.archived?' (이력)':''}</td><td>${GRADES[c.grade].label}</td><td class="num">${c.score}</td><td class="num">${rateTxt}</td><td>${stopTxt}</td><td class="num">${c.lastCheck?c.lastCheck.replace(/-/g,'.').slice(2):'-'}</td></tr>`;
   }).join('');
 
   const body=$('#report-body');
@@ -1713,7 +1733,7 @@ function openTypeReport(type){
         <dt>대상 기업 수</dt><dd class="mono">${list.length} 개사</dd>
         <dt>상장 / 비상장</dt><dd class="mono">${listed.length} / ${list.length-listed.length}</dd>
         <dt>평균 건전성</dt><dd class="mono">${avgScore} / 100</dd>
-        <dt>담당자</dt><dd>${[...new Set(list.map(c=>c.manager))].join(', ')}</dd>
+        <dt>관리팀</dt><dd>${teamList(list).map(esc).join(', ')||'미지정'}</dd>
         ${avgRate!=null?`<dt>평균 취득比 증감률</dt><dd class="mono ${avgRate>0?'price-up':avgRate<0?'price-down':''}">${fmtRate(avgRate)}</dd>`:''}
       </dl>
     </div>
