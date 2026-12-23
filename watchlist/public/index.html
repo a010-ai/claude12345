@@ -392,10 +392,10 @@ input,select,textarea{font-family:inherit;font-size:14px}
         공모주일임
         <span class="badge" data-type-count="공모주일임">0</span>
       </button>
-      <button class="nav-item" data-type="주식_프로젝트">
+      <button class="nav-item" data-type="Direct_프로젝트">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M5 9l7-7 7 7"/></svg>
-        주식_프로젝트
-        <span class="badge" data-type-count="주식_프로젝트">0</span>
+        Direct_프로젝트
+        <span class="badge" data-type-count="Direct_프로젝트">0</span>
       </button>
       <button class="nav-item" data-type="수익증권_프로젝트">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15h4"/></svg>
@@ -456,7 +456,7 @@ input,select,textarea{font-family:inherit;font-size:14px}
         <div class="field">
           <label>딜 유형</label>
           <select id="f-type">
-            <option>공모주일임</option><option>주식_프로젝트</option><option>수익증권_프로젝트</option><option>기타</option>
+            <option>공모주일임</option><option>Direct_프로젝트</option><option>수익증권_프로젝트</option><option>기타</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="f-code" placeholder="예) 000000"></div>
@@ -536,7 +536,7 @@ const GRADE_RANK={normal:0,watch:1,caution:2,alert:3};
 
 function seed(){
   return [
-    {id:'c1',demo:true,name:'대성머티리얼즈',industry:'2차전지 양극재',code:'451020',type:'주식_프로젝트',exposure:180,maturity:'2026-09-30',manager:'김심사',grade:'alert',score:38,change:-9,listed:true,acqPrice:42000,prevClose:24150,priceDate:'2026-07-10',stopLoss:30000,lastCheck:'2026-06-18',nextCheck:'2026-07-15',
+    {id:'c1',demo:true,name:'대성머티리얼즈',industry:'2차전지 양극재',code:'451020',type:'Direct_프로젝트',exposure:180,maturity:'2026-09-30',manager:'김심사',grade:'alert',score:38,change:-9,listed:true,acqPrice:42000,prevClose:24150,priceDate:'2026-07-10',stopLoss:30000,lastCheck:'2026-06-18',nextCheck:'2026-07-15',
       fin:[
         {k:'매출액',v:'2,140억',d:-18,bad:true},{k:'영업이익',v:'-95억',d:-260,bad:true},
         {k:'부채비율',v:'412%',d:148,bad:true,inv:true},{k:'이자보상배율',v:'0.6배',d:-1.9,bad:true},
@@ -593,7 +593,7 @@ function seed(){
         {date:'2026-06-30',cat:'정기점검',author:'정심사',note:'실적 개선세 확인. 신규 공급계약으로 하반기 매출 가시성 양호. 관찰 등급 유지하되 우량 요인 반영.'},
         {date:'2026-06-05',cat:'재무리뷰',author:'정심사',note:'반기보고서 검토. 이자보상배율 5배 이상 안정적. 특이사항 없음.'}]
     },
-    {id:'c4',demo:true,name:'우리바이오팜',industry:'제약·바이오',code:'298990',type:'주식_프로젝트',exposure:95,maturity:'2027-06-30',manager:'김심사',grade:'watch',score:61,change:-3,listed:true,acqPrice:22400,prevClose:21050,priceDate:'2026-07-10',stopLoss:18000,lastCheck:'2026-06-12',nextCheck:'2026-07-14',
+    {id:'c4',demo:true,name:'우리바이오팜',industry:'제약·바이오',code:'298990',type:'Direct_프로젝트',exposure:95,maturity:'2027-06-30',manager:'김심사',grade:'watch',score:61,change:-3,listed:true,acqPrice:22400,prevClose:21050,priceDate:'2026-07-10',stopLoss:18000,lastCheck:'2026-06-12',nextCheck:'2026-07-14',
       fin:[
         {k:'매출액',v:'880억',d:22},{k:'영업이익',v:'54억',d:-12,bad:true},
         {k:'부채비율',v:'118%',d:9,inv:true},{k:'이자보상배율',v:'3.2배',d:-0.5},
@@ -659,8 +659,12 @@ function setSyncFlag(on,text){
   $('#sync-flag-text').textContent=text;
 }
 
+/* 이전 딜 유형 이름으로 저장된 데이터를 새 이름으로 변환 */
+const TYPE_RENAMES={'주식_프로젝트':'Direct_프로젝트'};
+const migrate=list=>list.map(c=>TYPE_RENAMES[c.type]?{...c,type:TYPE_RENAMES[c.type]}:c);
+
 function localLoad(){
-  try{const raw=localStorage.getItem(STORE_KEY);if(raw)return JSON.parse(raw);}catch(e){}
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw)return migrate(JSON.parse(raw));}catch(e){}
   return null;
 }
 function localSave(){
@@ -679,7 +683,7 @@ function load(cb){
   let firstLoad=true;
   unsubscribe=docRef.onSnapshot(snap=>{
     if(snap.exists && snap.data().companies){
-      state.companies=snap.data().companies;
+      state.companies=migrate(snap.data().companies);
     }else if(firstLoad){
       state.companies=localLoad()||seed();
       docRef.set({companies:state.companies,updatedAt:Date.now()});
@@ -882,7 +886,7 @@ function renderDashboard(){
   const typeBar=el('div','type-bar');
   typeBar.appendChild(el('span','tb-label','딜 유형'));
   const typeCounts=cos.reduce((m,c)=>{m[c.type]=(m[c.type]||0)+1;return m;},{});
-  [['all','전체',cos.length],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['주식_프로젝트','주식_프로젝트',typeCounts['주식_프로젝트']||0],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['기타','기타',typeCounts['기타']||0]].forEach(([k,lb,n])=>{
+  [['all','전체',cos.length],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['Direct_프로젝트','Direct_프로젝트',typeCounts['Direct_프로젝트']||0],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['기타','기타',typeCounts['기타']||0]].forEach(([k,lb,n])=>{
     const b=el('button','chip-btn'+(state.typeFilter===k?' on':''),`${lb}<span class="c">${n}</span>`);
     b.onclick=()=>{state.typeFilter=k;render();};typeBar.appendChild(b);
   });
@@ -1527,7 +1531,7 @@ function editInfoPrompt(id){
         <div class="field">
           <label>딜 유형</label>
           <select id="i-type">
-            <option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='주식_프로젝트'?' selected':''}>주식_프로젝트</option><option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='기타'?' selected':''}>기타</option>
+            <option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='Direct_프로젝트'?' selected':''}>Direct_프로젝트</option><option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='기타'?' selected':''}>기타</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="i-code" value="${esc(c.code||'')}"></div>
