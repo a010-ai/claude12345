@@ -19,7 +19,7 @@
 - 빌드 과정 없는 단일 HTML(CSS·JS 포함). Firebase JS SDK 10.13.0 compat 사용.
 - 화면(`state.view`): `dashboard`(`renderDashboard`), `ews`(`renderEWS`), `criteria`(`renderCriteria`), `company`(`renderCompany`)
 - 보고서: 기업별 `openReport`, 유형별 `openTypeReport` (인쇄/PDF 저장)
-- 딜 유형(표시 순서): 수익증권_프로젝트, 공모주일임, Direct_프로젝트(구 주식_프로젝트, 읽을 때 `migrate()`로 변환), 기타
+- 딜 유형(표시 순서): 수익증권_프로젝트, 공모주일임, Direct_프로젝트(구 주식_프로젝트, 읽을 때 `migrate()`로 변환), 기타_프로젝트(구 기타, 동일하게 변환)
 - 등급/기본 스코어: 정상 80, 관찰 64, 주의 52, 경보 36
 - 손절선: 전일종가 ≤ 손절선이면 이탈, 10% 이내면 근접 (`stopStatus`)
 

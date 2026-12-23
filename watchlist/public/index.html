@@ -402,10 +402,10 @@ input,select,textarea{font-family:inherit;font-size:14px}
         Direct_프로젝트
         <span class="badge" data-type-count="Direct_프로젝트">0</span>
       </button>
-      <button class="nav-item" data-type="기타">
+      <button class="nav-item" data-type="기타_프로젝트">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-        기타
-        <span class="badge" data-type-count="기타">0</span>
+        기타_프로젝트
+        <span class="badge" data-type-count="기타_프로젝트">0</span>
       </button>
     </nav>
     <div class="watch-mini">
@@ -456,7 +456,7 @@ input,select,textarea{font-family:inherit;font-size:14px}
         <div class="field">
           <label>딜 유형</label>
           <select id="f-type">
-            <option>수익증권_프로젝트</option><option selected>공모주일임</option><option>Direct_프로젝트</option><option>기타</option>
+            <option>수익증권_프로젝트</option><option selected>공모주일임</option><option>Direct_프로젝트</option><option>기타_프로젝트</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="f-code" placeholder="예) 000000"></div>
@@ -610,7 +610,7 @@ function seed(){
       logs:[
         {date:'2026-06-12',cat:'정기점검',author:'김심사',note:'임상 이벤트 앞두고 뉴스 변동성 확대. 자금 유입(유증)으로 유동성은 양호. 임상 결과 발표까지 관찰 강화.'}]
     },
-    {id:'c5',demo:true,name:'서진로지스',industry:'종합물류',code:'127450',type:'기타',exposure:60,maturity:'2026-11-30',manager:'박여신',grade:'normal',score:82,change:1,listed:true,acqPrice:9800,prevClose:11300,priceDate:'2026-07-10',stopLoss:9000,lastCheck:'2026-06-27',nextCheck:'2026-08-01',
+    {id:'c5',demo:true,name:'서진로지스',industry:'종합물류',code:'127450',type:'기타_프로젝트',exposure:60,maturity:'2026-11-30',manager:'박여신',grade:'normal',score:82,change:1,listed:true,acqPrice:9800,prevClose:11300,priceDate:'2026-07-10',stopLoss:9000,lastCheck:'2026-06-27',nextCheck:'2026-08-01',
       fin:[
         {k:'매출액',v:'2,410억',d:9},{k:'영업이익',v:'196억',d:14},
         {k:'부채비율',v:'96%',d:-8,inv:true},{k:'이자보상배율',v:'7.4배',d:0.9},
@@ -660,7 +660,7 @@ function setSyncFlag(on,text){
 }
 
 /* 이전 딜 유형 이름으로 저장된 데이터를 새 이름으로 변환 */
-const TYPE_RENAMES={'주식_프로젝트':'Direct_프로젝트'};
+const TYPE_RENAMES={'주식_프로젝트':'Direct_프로젝트','기타':'기타_프로젝트'};
 const migrate=list=>list.map(c=>TYPE_RENAMES[c.type]?{...c,type:TYPE_RENAMES[c.type]}:c);
 
 function localLoad(){
@@ -886,7 +886,7 @@ function renderDashboard(){
   const typeBar=el('div','type-bar');
   typeBar.appendChild(el('span','tb-label','딜 유형'));
   const typeCounts=cos.reduce((m,c)=>{m[c.type]=(m[c.type]||0)+1;return m;},{});
-  [['all','전체',cos.length],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['Direct_프로젝트','Direct_프로젝트',typeCounts['Direct_프로젝트']||0],['기타','기타',typeCounts['기타']||0]].forEach(([k,lb,n])=>{
+  [['all','전체',cos.length],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['Direct_프로젝트','Direct_프로젝트',typeCounts['Direct_프로젝트']||0],['기타_프로젝트','기타_프로젝트',typeCounts['기타_프로젝트']||0]].forEach(([k,lb,n])=>{
     const b=el('button','chip-btn'+(state.typeFilter===k?' on':''),`${lb}<span class="c">${n}</span>`);
     b.onclick=()=>{state.typeFilter=k;render();};typeBar.appendChild(b);
   });
@@ -1531,7 +1531,7 @@ function editInfoPrompt(id){
         <div class="field">
           <label>딜 유형</label>
           <select id="i-type">
-            <option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='Direct_프로젝트'?' selected':''}>Direct_프로젝트</option><option${c.type==='기타'?' selected':''}>기타</option>
+            <option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='Direct_프로젝트'?' selected':''}>Direct_프로젝트</option><option${c.type==='기타_프로젝트'?' selected':''}>기타_프로젝트</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="i-code" value="${esc(c.code||'')}"></div>
