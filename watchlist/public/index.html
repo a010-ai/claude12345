@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F26B0F">
+<title>관심기업모니터링 · 오케이저축은행 IB금융본부</title>
+<meta name="description" content="오케이저축은행 IB금융본부 관심기업 사후관리 · 조기경보 모니터링 시스템">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="관심기업모니터링">
+<meta property="og:title" content="관심기업모니터링 · 오케이저축은행 IB금융본부">
+<meta property="og:description" content="관심기업 사후관리·조기경보(EWS)·공시/뉴스 모니터링">
+<meta property="og:url" content="https://ib-asset-project-1649d.web.app/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="관심기업모니터링 · 오케이저축은행 IB금융본부">
+<meta name="twitter:description" content="관심기업 사후관리·조기경보(EWS)·공시/뉴스 모니터링">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<style>
+:root{
+  --paper:#F8F6F4; --surface:#FFFFFF; --surface-2:#FCF9F7;
+  --ink:#1F1A17; --muted:#6B625B; --faint:#9C928A; --line:#ECE5DF; --line-soft:#F4EFEB;
+  --sidebar:#FFFFFF; --sidebar-2:#FFF3EA; --sidebar-line:#F0E8E1; --sidebar-text:#5A524C; --sidebar-active:#E25A00;
+  --brand:#F26B0F; --brand-ink:#C24F00; --brand-tint:#FFEEDF; --brand-grad:linear-gradient(135deg,#FF8A2B 0%,#F26B0F 55%,#E05600 100%);
+  --normal:#1F8158; --normal-bg:#E3F1EA; --normal-ink:#186043;
+  --watch:#9C7517; --watch-bg:#F6EEDA; --watch-ink:#7A5A11;
+  --caution:#C06322; --caution-bg:#FAE7D8; --caution-ink:#96481A;
+  --alert:#C0342E; --alert-bg:#F8E1DF; --alert-ink:#932621;
+  --kr-up:#C0342E; --kr-down:#1B57C0;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --radius:7px; --shadow:0 1px 2px rgba(60,35,15,.04),0 6px 18px -8px rgba(120,60,15,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+/* ---------- Sidebar ---------- */
+.sidebar{background:var(--sidebar);color:var(--sidebar-text);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;border-right:1px solid var(--sidebar-line)}
+.brand{padding:22px 20px 18px;background:var(--brand-grad);color:#fff}
+.brand .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:rgba(255,255,255,.82);text-transform:uppercase}
+.brand h1{color:#fff;font-size:16.5px;font-weight:700;letter-spacing:-.02em;margin-top:5px;line-height:1.3}
+.brand .sub{font-size:11.5px;color:rgba(255,255,255,.75);margin-top:3px}
+.nav{padding:14px 12px;display:flex;flex-direction:column;gap:2px}
+.nav-label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;padding:8px 8px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;font-size:13.5px;font-weight:500;color:var(--sidebar-text);transition:background .12s,color .12s;text-align:left;width:100%}
+.nav-item:hover{background:var(--sidebar-2);color:var(--brand-ink)}
+.nav-item.active{background:var(--sidebar-2);color:var(--sidebar-active);font-weight:700;box-shadow:inset 3px 0 0 var(--brand)}
+.nav-item.active .dot{background:var(--brand)}
+.nav-item .ico{width:16px;height:16px;flex:none;opacity:.85}
+.nav-item .badge{margin-left:auto;font-family:var(--mono);font-size:11px;background:var(--line-soft);color:var(--muted);padding:1px 7px;border-radius:20px;min-width:22px;text-align:center}
+.nav-item.active .badge{background:var(--brand);color:#fff}
+.watch-mini{margin-top:auto;border-top:1px solid var(--sidebar-line);padding:14px 16px 18px}
+.watch-mini h4{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;margin-bottom:10px}
+.mini-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:var(--sidebar-text)}
+.mini-row .tick{width:6px;height:6px;border-radius:50%;flex:none}
+.mini-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-row .g{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+
+/* ---------- Main ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(248,246,244,.88);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line);padding:16px 30px;display:flex;align-items:center;gap:16px}
+.topbar .titles h2{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.topbar .titles p{font-size:12.5px;color:var(--muted);margin-top:1px}
+.topbar .spacer{flex:1}
+.search{position:relative}
+.search input{width:230px;padding:8px 12px 8px 32px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-tint)}
+.search .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);width:15px;height:15px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:var(--radius);font-size:13.5px;font-weight:600;border:1px solid transparent;transition:background .12s,border-color .12s,transform .04s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 2px 6px -2px rgba(242,107,15,.45)}
+.btn-primary:hover{background:var(--brand-ink)}
+.btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:#E8CDB8;background:var(--surface-2)}
+.btn-danger{background:var(--surface);border-color:var(--line);color:var(--alert)}
+.btn-danger:hover{background:var(--alert-bg);border-color:var(--alert-bg)}
+.btn .ico{width:15px;height:15px}
+.content{padding:26px 30px 60px;flex:1}
+.demo-flag{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:3px 8px;background:var(--surface);text-transform:uppercase}
+.sync-flag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 8px;background:var(--surface);color:var(--muted);white-space:nowrap}
+.sync-flag .dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.sync-flag.on .dot{background:var(--normal)}
+.sync-flag.off .dot{background:var(--alert)}
+
+/* ---------- Stat strip ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.stat .lb{font-size:11.5px;color:var(--muted);letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+.stat .vl{font-family:var(--mono);font-size:27px;font-weight:600;letter-spacing:-.02em;margin-top:9px;line-height:1}
+.stat .vl small{font-size:14px;font-weight:500;color:var(--muted);margin-left:3px}
+.stat .meta{font-size:11.5px;color:var(--faint);margin-top:8px}
+.stat.alert-accent{border-top:2px solid var(--alert)}
+.stat.caution-accent{border-top:2px solid var(--caution)}
+
+/* ---------- Section frame ---------- */
+.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:22px}
+.section-head{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line-soft)}
+.section-head h3{font-size:14.5px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.section-head h3::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--brand);flex:none}
+.section-head .cnt{font-family:var(--mono);font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line-soft);padding:2px 8px;border-radius:20px}
+.section-head .spacer{flex:1}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip-btn{font-size:12px;font-weight:600;padding:5px 11px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--muted);transition:.12s}
+.chip-btn:hover{border-color:var(--brand);color:var(--brand-ink)}
+.chip-btn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.type-bar{display:flex;align-items:center;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line-soft);background:var(--surface-2);flex-wrap:wrap}
+.type-bar .tb-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;margin-right:2px}
+.chip-btn .c{font-family:var(--mono);font-size:10.5px;opacity:.7;margin-left:5px}
+
+/* two-col dashboard */
+.dash-grid{display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+
+/* ---------- Watch board (signature) ---------- */
+.board{overflow:hidden}
+.b-row{display:grid;grid-template-columns:14px 1.6fr 1fr .9fr 60px 106px 92px;align-items:center;gap:14px;padding:0 18px 0 0;border-bottom:1px solid var(--line-soft);position:relative;cursor:pointer;transition:background .1s}
+.listed-tag{font-size:11px;font-weight:600;color:var(--muted)}
+.listed-tag.is-listed{color:var(--brand-ink)}
+.b-row:last-child{border-bottom:none}
+.b-row:hover{background:#FFF8F2}
+.b-row.head{cursor:default;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.b-row.head:hover{background:var(--surface-2)}
+.b-row.head span{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;padding:9px 0}
+.b-accent{width:3px;height:100%;position:absolute;left:0;top:0}
+.b-cell{padding:14px 0;min-width:0}
+.b-name{font-weight:600;font-size:14px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-sub{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center}
+.b-sub .sep{color:var(--line)}
+.vitals{display:flex;gap:5px}
+.vital{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;position:relative}
+.vital[data-on="0"]{background:var(--surface-2);color:var(--faint);border:1px solid var(--line-soft)}
+.vital .cnt{position:absolute;top:-5px;right:-5px;font-family:var(--mono);font-size:9px;font-weight:600;background:var(--ink);color:#fff;border-radius:9px;min-width:14px;height:14px;line-height:14px;text-align:center;padding:0 2px}
+.exp{font-family:var(--mono);font-size:13.5px;font-weight:500;text-align:right}
+.exp small{color:var(--faint);font-size:11px;margin-left:2px}
+.score-wrap{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.score-bar{width:44px;height:5px;border-radius:3px;background:var(--line-soft);overflow:hidden}
+.score-bar i{display:block;height:100%;border-radius:3px}
+.score-n{font-family:var(--mono);font-size:12px;font-weight:600;width:24px;text-align:right}
+
+/* grade chip */
+.grade{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:5px;letter-spacing:-.01em;white-space:nowrap}
+.grade .gd{width:6px;height:6px;border-radius:50%}
+.g-normal{background:var(--normal-bg);color:var(--normal-ink)} .g-normal .gd{background:var(--normal)}
+.g-watch{background:var(--watch-bg);color:var(--watch-ink)} .g-watch .gd{background:var(--watch)}
+.g-caution{background:var(--caution-bg);color:var(--caution-ink)} .g-caution .gd{background:var(--caution)}
+.g-alert{background:var(--alert-bg);color:var(--alert-ink)} .g-alert .gd{background:var(--alert)}
+
+/* ---------- EWS feed ---------- */
+.feed{padding:6px 0}
+.feed-item{display:flex;gap:11px;padding:12px 18px;border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background .1s}
+.feed-item:last-child{border-bottom:none}
+.feed-item:hover{background:#FFF8F2}
+.feed-mark{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none}
+.feed-body{min-width:0;flex:1}
+.feed-top{display:flex;align-items:baseline;gap:8px}
+.feed-co{font-weight:600;font-size:13px}
+.feed-time{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-left:auto;white-space:nowrap}
+.feed-txt{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+/* ---------- Company detail ---------- */
+.detail-head{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:22px}
+.dh-top{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.dh-title h2{font-size:23px;font-weight:700;letter-spacing:-.025em}
+.dh-tags{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.tag{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line-soft);padding:3px 9px;border-radius:5px}
+.dh-actions{margin-left:auto;display:flex;gap:8px}
+.dh-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:20px;border:1px solid var(--line-soft);border-radius:var(--radius);overflow:hidden}
+.dh-m{padding:13px 16px;border-right:1px solid var(--line-soft)}
+.dh-m:last-child{border-right:none}
+.dh-m .l{font-size:11px;color:var(--muted)}
+.dh-m .v{font-family:var(--mono);font-size:18px;font-weight:600;margin-top:5px}
+.detail-grid{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start}
+
+.fin-table{width:100%;border-collapse:collapse}
+.fin-table th,.fin-table td{text-align:right;padding:10px 16px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.fin-table th:first-child,.fin-table td:first-child{text-align:left}
+.fin-table thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;font-weight:500;background:var(--surface-2)}
+.fin-table td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.fin-table tbody tr:last-child td{border-bottom:none}
+.trend{font-family:var(--mono);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:2px}
+.trend.up{color:var(--normal)} .trend.down{color:var(--alert)} .trend.flat{color:var(--faint)}
+.trend.bad-up{color:var(--alert)} .trend.good-down{color:var(--normal)}
+
+/* price tracking (KR convention: up=red, down=blue) */
+.price-up{color:var(--kr-up)} .price-down{color:var(--kr-down)} .price-flat{color:var(--faint)}
+.price-tag{font-family:var(--mono);font-size:10.5px;font-weight:600;margin-top:3px;display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.price-tag .lbl{color:var(--faint);font-weight:500;margin-right:2px}
+.price-cells{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-soft)}
+.pp-cell{padding:15px 18px;border-right:1px solid var(--line-soft)}
+.pp-cell:last-child{border-right:none}
+.pp-cell .l{font-size:11px;color:var(--muted)}
+.pp-cell .v{font-family:var(--mono);font-size:18px;font-weight:600;margin-top:6px}
+.pp-cell .v small{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+.pp-hero{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line-soft);background:var(--surface-2)}
+.pp-hero .l{font-size:12.5px;color:var(--muted);font-weight:600}
+.pp-hero .r{font-family:var(--mono);font-size:25px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+.pp-empty{padding:22px 18px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pp-stop{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line-soft);font-size:13px}
+.pp-stop .sl{color:var(--muted)}
+.pp-stop .sl b{color:var(--ink);font-family:var(--mono);font-weight:600;margin-left:4px}
+.pp-stop .gap{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--faint)}
+.stop-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:5px;white-space:nowrap}
+.stop-chip .gd{width:6px;height:6px;border-radius:50%}
+.stop-breached{background:var(--alert-bg);color:var(--alert-ink)} .stop-breached .gd{background:var(--alert)}
+.stop-near{background:var(--watch-bg);color:var(--watch-ink)} .stop-near .gd{background:var(--watch)}
+.stop-safe{background:var(--normal-bg);color:var(--normal-ink)} .stop-safe .gd{background:var(--normal)}
+.stop-banner{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--alert-bg);color:var(--alert-ink);border-top:1px solid var(--line-soft);font-size:13px;font-weight:600}
+.stop-banner svg{width:17px;height:17px;flex:none}
+.stop-flag{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:3px;display:inline-flex;align-items:center;letter-spacing:-.01em}
+.stop-flag.breached{background:var(--alert-bg);color:var(--alert-ink)}
+.stop-flag.near{background:var(--watch-bg);color:var(--watch-ink)}
+
+.list-row{display:flex;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line-soft)}
+.list-row:last-child{border-bottom:none}
+.lr-date{font-family:var(--mono);font-size:11px;color:var(--faint);width:74px;flex:none;padding-top:2px}
+.lr-body{min-width:0;flex:1}
+.lr-title{font-size:13px;font-weight:500;line-height:1.4}
+.lr-title a{color:var(--brand-ink);text-decoration:none}
+.lr-meta{font-size:11px;color:var(--faint);margin-top:4px;display:flex;gap:8px;align-items:center}
+.pill{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px}
+.pill.info{background:var(--brand-tint);color:var(--brand-ink)}
+.pill.warn{background:var(--watch-bg);color:var(--watch-ink)}
+.pill.alert{background:var(--alert-bg);color:var(--alert-ink)}
+.pill.neg{background:var(--alert-bg);color:var(--alert-ink)}
+.pill.pos{background:var(--normal-bg);color:var(--normal-ink)}
+.pill.neu{background:var(--surface-2);color:var(--muted);border:1px solid var(--line-soft)}
+.pill.imp{background:var(--brand-tint);color:var(--brand-ink)}
+
+/* EWS triggers */
+.trig{display:flex;gap:11px;padding:13px 18px;border-bottom:1px solid var(--line-soft);align-items:flex-start}
+.trig:last-child{border-bottom:none}
+.trig-ico{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.trig-body .t{font-size:13px;font-weight:600}
+.trig-body .d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+/* timeline */
+.tl{padding:8px 18px 4px}
+.tl-item{display:flex;gap:14px;position:relative;padding-bottom:18px}
+.tl-item:last-child{padding-bottom:8px}
+.tl-line{position:absolute;left:6px;top:16px;bottom:0;width:1.5px;background:var(--line)}
+.tl-item:last-child .tl-line{display:none}
+.tl-dot{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--surface);background:var(--brand);flex:none;margin-top:2px;z-index:1;box-shadow:0 0 0 1px var(--line)}
+.tl-content{min-width:0;flex:1}
+.tl-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-cat{font-size:10.5px;font-weight:700;color:var(--brand-ink);background:var(--brand-tint);padding:2px 8px;border-radius:4px}
+.tl-date{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.tl-author{font-size:11.5px;color:var(--muted)}
+.tl-note{font-size:13px;color:var(--ink);margin-top:6px;line-height:1.55;white-space:pre-wrap}
+
+.add-log{padding:14px 18px;border-top:1px dashed var(--line);background:var(--surface-2)}
+
+/* empty */
+.empty{text-align:center;padding:70px 20px;color:var(--muted)}
+.empty .ei{width:52px;height:52px;margin:0 auto 16px;color:var(--faint)}
+.empty h3{font-size:16px;color:var(--ink);font-weight:700}
+.empty p{font-size:13.5px;margin:6px auto 20px;max-width:360px}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(40,25,15,.40);backdrop-filter:blur(2px);display:flex;align-items:flex-start;justify-content:center;padding:60px 20px;z-index:100;opacity:0;pointer-events:none;transition:opacity .15s}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--surface);border-radius:10px;box-shadow:0 24px 60px -12px rgba(60,30,10,.35);width:100%;max-width:520px;max-height:calc(100vh - 120px);overflow:auto;transform:translateY(8px) scale(.99);transition:transform .18s}
+.overlay.open .modal{transform:none}
+.modal.wide{max-width:720px}
+.modal-head{display:flex;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line-soft);position:sticky;top:0;background:var(--surface);z-index:2}
+.modal-head h3{font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+.modal-head .x{margin-left:auto;width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.modal-head .x:hover{background:var(--surface-2)}
+.modal-body{padding:22px 24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.field .hint{font-weight:400;color:var(--faint);font-size:11.5px}
+.field input,.field select,.field textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-tint)}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5}
+.field-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--line-soft);position:sticky;bottom:0;background:var(--surface)}
+
+/* report */
+.rep-sec{margin-bottom:22px}
+.rep-sec h4{font-size:12px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink);border-bottom:1.5px solid var(--brand-tint);padding-bottom:6px;margin-bottom:12px}
+.rep-kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;font-size:13px}
+.rep-kv dt{color:var(--muted)}
+.rep-kv dd{font-weight:500}
+.rep-p{font-size:13px;line-height:1.65;color:var(--ink)}
+.rep-li{font-size:12.5px;line-height:1.6;padding:3px 0;color:var(--ink);display:flex;gap:8px}
+.rep-li::before{content:"·";color:var(--brand)}
+.dist{display:flex;height:26px;border-radius:5px;overflow:hidden;border:1px solid var(--line-soft);margin-bottom:10px}
+.dist span{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;min-width:0}
+.dist-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted)}
+.dist-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rep-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.rep-table th,.rep-table td{padding:7px 8px;border-bottom:1px solid var(--line-soft);text-align:right}
+.rep-table th:first-child,.rep-table td:first-child{text-align:left}
+.rep-table thead th{font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--faint);text-transform:uppercase;font-weight:500}
+.rep-table td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* toast */
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:8px;font-size:13.5px;font-weight:500;box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.2s;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%)}
+
+/* ---------- Login gate ---------- */
+.login-screen{position:fixed;inset:0;background:var(--brand-grad);display:flex;align-items:center;justify-content:center;padding:20px;z-index:300}
+.login-card{background:var(--surface);border-radius:12px;box-shadow:0 24px 60px -12px rgba(120,45,0,.45);width:100%;max-width:380px;padding:30px 28px;border-top:4px solid var(--brand)}
+.login-card .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--brand);text-transform:uppercase}
+.login-card h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+.login-card .sub{font-size:12.5px;color:var(--muted);margin-top:4px;margin-bottom:22px}
+.login-card .field{margin-bottom:14px}
+.login-error{color:var(--alert);font-size:12.5px;margin-bottom:12px;line-height:1.5}
+.user-bar{display:flex;align-items:center;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--sidebar-line);font-size:11.5px;color:var(--muted)}
+.user-bar .ue{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.user-bar button{font-size:11px;font-weight:600;color:var(--muted);padding:3px 8px;border-radius:5px;border:1px solid var(--line)}
+.user-bar button:hover{background:var(--sidebar-2);color:var(--brand-ink);border-color:var(--brand)}
+
+@media (max-width:1080px){
+  .dash-grid,.detail-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;width:220px;z-index:60;transform:translateX(-100%);transition:transform .2s}
+  .sidebar.open{transform:none}
+  .b-row{grid-template-columns:14px 1.4fr 100px 90px;}
+  .b-row .b-cell.hide-sm{display:none}
+  .dh-metrics{grid-template-columns:repeat(2,1fr)}
+}
+@media print{
+  .sidebar,.topbar,.modal-foot,.modal-head .x{display:none}
+  .overlay{position:static;background:none;padding:0}
+  .modal{box-shadow:none;max-height:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="login-screen" id="login-screen" style="display:none">
+  <div class="login-card">
+    <div class="kicker">오케이저축은행 IB금융본부 · 자산사후관리</div>
+    <h1>관심기업모니터링 로그인</h1>
+    <p class="sub">발급받은 계정으로 로그인하세요. 계정 발급은 관리자에게 문의하세요.</p>
+    <div id="login-error" class="login-error" style="display:none"></div>
+    <div class="field"><label>이메일</label><input type="email" id="login-email" autocomplete="username" placeholder="name@company.com"></div>
+    <div class="field" style="margin-bottom:20px"><label>비밀번호</label><input type="password" id="login-pw" autocomplete="current-password"></div>
+    <button class="btn btn-primary" id="login-btn" style="width:100%;justify-content:center">로그인</button>
+  </div>
+</div>
+<div class="app" id="app-root" style="display:none">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="kicker">오케이저축은행 IB금융본부 · 자산사후관리</div>
+      <h1>관심기업모니터링</h1>
+      <div class="sub">Watchlist Surveillance</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">모니터링</div>
+      <button class="nav-item active" data-view="dashboard">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        대시보드
+      </button>
+      <button class="nav-item" data-view="ews">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        조기경보 센터
+        <span class="badge" id="nav-ews-count">0</span>
+      </button>
+      <button class="nav-item" data-view="criteria">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><path d="M12 17h.01"/></svg>
+        기준 안내
+      </button>
+      <div class="nav-label" style="margin-top:8px">관리</div>
+      <button class="nav-item" data-view="dashboard" id="nav-list">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1.2"/><circle cx="3.5" cy="12" r="1.2"/><circle cx="3.5" cy="18" r="1.2"/></svg>
+        관심기업 목록
+        <span class="badge" id="nav-list-count">0</span>
+      </button>
+      <div class="nav-label" style="margin-top:8px">딜 유형별 보기</div>
+      <button class="nav-item" data-type="공모주일임">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 2 4-6"/></svg>
+        공모주일임
+        <span class="badge" data-type-count="공모주일임">0</span>
+      </button>
+      <button class="nav-item" data-type="주식_프로젝트">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M5 9l7-7 7 7"/></svg>
+        주식_프로젝트
+        <span class="badge" data-type-count="주식_프로젝트">0</span>
+      </button>
+      <button class="nav-item" data-type="수익증권_프로젝트">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15h4"/></svg>
+        수익증권_프로젝트
+        <span class="badge" data-type-count="수익증권_프로젝트">0</span>
+      </button>
+      <button class="nav-item" data-type="기타">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+        기타
+        <span class="badge" data-type-count="기타">0</span>
+      </button>
+    </nav>
+    <div class="watch-mini">
+      <h4>주의 이상 기업</h4>
+      <div id="mini-list"></div>
+    </div>
+    <div class="user-bar" id="user-bar" style="display:none">
+      <span class="ue" id="user-email"></span>
+      <button id="logout-btn">로그아웃</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost" id="menu-btn" style="display:none;padding:8px 10px" aria-label="메뉴">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="titles">
+        <h2 id="page-title">대시보드</h2>
+        <p id="page-sub">등록된 관심기업의 사후관리 현황을 한눈에 확인합니다</p>
+      </div>
+      <div class="spacer"></div>
+      <span class="sync-flag" id="sync-flag" title="공유 데이터 연결 상태"><span class="dot"></span><span id="sync-flag-text">연결 확인 중</span></span>
+      <div class="search" id="search-box">
+        <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="search" placeholder="기업명 검색" autocomplete="off">
+      </div>
+      <button class="btn btn-primary" id="add-btn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+        관심기업 추가
+      </button>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<!-- Add Company Modal -->
+<div class="overlay" id="add-overlay">
+  <div class="modal">
+    <div class="modal-head"><h3>관심기업 추가</h3><button class="x" data-close aria-label="닫기">✕</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>기업명 <span class="hint">· 필수</span></label>
+        <input type="text" id="f-name" placeholder="예) 대성머티리얼즈" autocomplete="off">
+      </div>
+      <div class="field-2">
+        <div class="field">
+          <label>딜 유형</label>
+          <select id="f-type">
+            <option>공모주일임</option><option>주식_프로젝트</option><option>수익증권_프로젝트</option><option>기타</option>
+          </select>
+        </div>
+        <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="f-code" placeholder="예) 000000"></div>
+      </div>
+      <div class="field">
+        <label>업종 <span class="hint">· 자동 분류</span></label>
+        <input type="text" id="f-industry" value="자동 분류" readonly style="background:var(--surface-2);color:var(--muted)">
+      </div>
+      <div class="field-2">
+        <div class="field"><label>법인등록번호 <span class="hint">· 선택 · 13자리</span></label><input type="text" id="f-crno" placeholder="예) 1101110000000" maxlength="13"></div>
+        <div class="field"><label>사업연도 <span class="hint">· 재무정보 조회 기준</span></label><input type="number" id="f-bizyear" placeholder="2025" min="2000" max="2100"></div>
+      </div>
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5;margin:-8px 0 16px">사업연도를 입력하면 등록 시 재무정보를 자동으로 조회합니다. <b>종목코드가 있으면 DART 재무제표</b>를 우선 사용하고, 종목코드가 없는 비상장 기업은 <b>법인등록번호</b>로 금융위원회 기업 재무정보(공공데이터포털)를 조회합니다.</p>
+      <div class="field-2">
+        <div class="field"><label>만기일</label><input type="date" id="f-maturity"></div>
+        <div class="field">
+          <label>관리팀</label>
+          <select id="f-team">
+            <option>IB금융1팀</option><option>IB금융2팀</option><option>IB금융3팀</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>담당자</label><input type="text" id="f-mgr" placeholder="예) 김심사"></div>
+      <div class="field">
+        <label>상장 여부</label>
+        <select id="f-listed">
+          <option value="no">비상장</option><option value="yes">상장 · 주가 추적</option>
+        </select>
+      </div>
+      <div id="f-stock-fields" style="display:none">
+        <div class="field-2">
+          <div class="field"><label>취득단가 <span class="hint">· 원/주</span></label><input type="number" id="f-acq" placeholder="0" min="0"></div>
+          <div class="field"><label>전일종가 <span class="hint">· 시세연동(데모: 직접입력)</span></label><input type="number" id="f-prev" placeholder="0" min="0"></div>
+        </div>
+        <div class="field"><label>손절선 <span class="hint">· 원/주 · 선택</span></label><input type="number" id="f-stop" placeholder="예) 30000" min="0"></div>
+      </div>
+      <div class="field">
+        <label>초기 EWS 등급</label>
+        <select id="f-grade">
+          <option value="normal">정상</option><option value="watch">관찰</option><option value="caution">주의</option><option value="alert">경보</option>
+        </select>
+      </div>
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5">업종은 기업명·종목코드 기준으로 자동 분류됩니다. 추가 시 공개 재무정보·공시·뉴스 모니터링이 활성화되고, 상장기업은 취득단가 대비 전일종가 증감률과 손절선 알림이 함께 추적됩니다. <span class="mono">(데모: 업종 자동 추정 · 샘플 데이터 생성)</span></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>취소</button>
+      <button class="btn btn-primary" id="save-company">관심기업 등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="overlay" id="report-overlay">
+  <div class="modal wide">
+    <div class="modal-head"><h3>사후관리 보고서</h3><button class="x" data-close aria-label="닫기">✕</button></div>
+    <div class="modal-body" id="report-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>닫기</button>
+      <button class="btn btn-primary" onclick="window.print()">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        인쇄 · PDF 저장
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ State & sample data ============ */
+const GRADES = {
+  normal:{label:'정상',cls:'g-normal',color:'#1F8158'},
+  watch:{label:'관찰',cls:'g-watch',color:'#9C7517'},
+  caution:{label:'주의',cls:'g-caution',color:'#C06322'},
+  alert:{label:'경보',cls:'g-alert',color:'#C0342E'}
+};
+const GRADE_RANK={normal:0,watch:1,caution:2,alert:3};
+
+function seed(){
+  return [
+    {id:'c1',demo:true,name:'대성머티리얼즈',industry:'2차전지 양극재',code:'451020',type:'주식_프로젝트',exposure:180,maturity:'2026-09-30',manager:'김심사',grade:'alert',score:38,change:-9,listed:true,acqPrice:42000,prevClose:24150,priceDate:'2026-07-10',stopLoss:30000,lastCheck:'2026-06-18',nextCheck:'2026-07-15',
+      fin:[
+        {k:'매출액',v:'2,140억',d:-18,bad:true},{k:'영업이익',v:'-95억',d:-260,bad:true},
+        {k:'부채비율',v:'412%',d:148,bad:true,inv:true},{k:'이자보상배율',v:'0.6배',d:-1.9,bad:true},
+        {k:'유동비율',v:'74%',d:-41,bad:true}],
+      disc:[
+        {date:'2026-06-15',type:'주요사항보고',title:'단기차입금 증가 결정 (운영자금 목적, 300억)',lv:'alert'},
+        {date:'2026-05-28',type:'공정공시',title:'2분기 잠정 영업손실 발생 안내',lv:'warn'},
+        {date:'2026-04-30',type:'정기공시',title:'분기보고서 제출 · 감사인 강조사항 기재',lv:'warn'}],
+      news:[
+        {date:'2026-06-20',src:'전자신문',title:'대성머티리얼즈, 주력 고객사 물량 축소에 가동률 급감',s:'neg'},
+        {date:'2026-06-11',src:'머니투데이',title:'2차전지 소재 업황 부진 장기화… 중소 소재사 유동성 경고',s:'neg'},
+        {date:'2026-05-30',src:'IR자료',title:'회사측 "하반기 신규 수주로 실적 회복 기대"',s:'neu'}],
+      triggers:[
+        {lv:'alert',t:'이자보상배율 1배 미만',d:'2개 분기 연속 영업이익으로 이자비용 미충당 (0.6배)'},
+        {lv:'alert',t:'부채비율 400% 초과',d:'전분기 264% → 412%, 단기차입 급증'},
+        {lv:'warn',t:'주력 매출처 편중 리스크',d:'상위 1개사 매출 비중 61%, 물량 축소 공시'}],
+      logs:[
+        {date:'2026-06-18',cat:'현장실사',author:'김심사',note:'공장 방문. 3개 라인 중 1개만 가동 중. 재고자산 증가 확인. 경영진 면담 결과 하반기 수주 불확실. 경보 등급 상향 및 담보 재감정 필요.'},
+        {date:'2026-05-29',cat:'재무리뷰',author:'김심사',note:'2분기 잠정실적 영업손실 전환. 차입 의존도 급등하여 유동성 모니터링 주기를 월 1회에서 격주로 단축.'},
+        {date:'2026-04-30',cat:'정기점검',author:'이관리',note:'분기보고서 검토. 감사인 강조사항(계속기업 관련) 기재 확인. 관찰→주의 상향.'}]
+    },
+    {id:'c2',demo:true,name:'케이엘디스플레이',industry:'디스플레이 부품',code:'367120',type:'수익증권_프로젝트',exposure:210,maturity:'2027-03-31',manager:'박여신',grade:'caution',score:54,change:-4,listed:true,acqPrice:18500,prevClose:16900,priceDate:'2026-07-10',stopLoss:16500,lastCheck:'2026-06-25',nextCheck:'2026-07-12',
+      fin:[
+        {k:'매출액',v:'3,820억',d:-6},{k:'영업이익',v:'128억',d:-34,bad:true},
+        {k:'부채비율',v:'236%',d:31,bad:true,inv:true},{k:'이자보상배율',v:'2.1배',d:-0.9,bad:true},
+        {k:'유동비율',v:'118%',d:-9}],
+      disc:[
+        {date:'2026-06-22',type:'공정공시',title:'해외 신규 설비 투자 계획 발표 (450억)',lv:'info'},
+        {date:'2026-05-15',type:'주요사항보고',title:'회사채 차환 발행 결정',lv:'warn'}],
+      news:[
+        {date:'2026-06-24',src:'전자부품',title:'케이엘디스플레이, OLED 소재 다변화로 수익성 방어 나서',s:'pos'},
+        {date:'2026-06-02',src:'한국경제',title:'디스플레이 부품업계, 전방 수요 둔화에 마진 압박',s:'neg'}],
+      triggers:[
+        {lv:'warn',t:'영업이익률 하락 추세',d:'3분기 연속 이익률 하락 (5.1% → 3.4%)'},
+        {lv:'warn',t:'설비투자 확대에 따른 차입 부담',d:'대규모 CAPEX 공시, 차환 발행 병행'}],
+      logs:[
+        {date:'2026-06-25',cat:'약정점검',author:'박여신',note:'재무약정(부채비율 250% 이내) 준수 여부 점검. 236%로 아직 여유 있으나 신규 투자 반영 시 근접 예상. 분기별 추적.'},
+        {date:'2026-05-16',cat:'재무리뷰',author:'박여신',note:'회사채 차환 발행 성공적. 만기 구조 개선 확인. 주의 등급 유지.'}]
+    },
+    {id:'c3',demo:true,name:'한빛전자',industry:'반도체 장비',code:'214880',type:'공모주일임',exposure:120,maturity:'2026-12-15',manager:'정심사',grade:'watch',score:66,change:2,listed:true,acqPrice:31000,prevClose:35200,priceDate:'2026-07-10',stopLoss:26000,lastCheck:'2026-06-30',nextCheck:'2026-07-20',
+      fin:[
+        {k:'매출액',v:'1,560억',d:12},{k:'영업이익',v:'184억',d:8},
+        {k:'부채비율',v:'142%',d:-6,inv:true},{k:'이자보상배율',v:'5.8배',d:0.4},
+        {k:'유동비율',v:'163%',d:11}],
+      disc:[
+        {date:'2026-06-28',type:'공정공시',title:'대규모 공급계약 체결 (반도체 장비, 320억)',lv:'info'},
+        {date:'2026-06-05',type:'정기공시',title:'반기보고서 제출',lv:'info'}],
+      news:[
+        {date:'2026-06-29',src:'디지털타임스',title:'한빛전자, 국내 대형 팹 신규 라인 장비 공급 확정',s:'pos'},
+        {date:'2026-06-10',src:'서울경제',title:'반도체 장비 국산화 수혜주로 부각',s:'pos'}],
+      triggers:[
+        {lv:'info',t:'전방 산업 변동성 관찰',d:'반도체 투자 사이클 의존도 높음 · 정기 모니터링 대상'}],
+      logs:[
+        {date:'2026-06-30',cat:'정기점검',author:'정심사',note:'실적 개선세 확인. 신규 공급계약으로 하반기 매출 가시성 양호. 관찰 등급 유지하되 우량 요인 반영.'},
+        {date:'2026-06-05',cat:'재무리뷰',author:'정심사',note:'반기보고서 검토. 이자보상배율 5배 이상 안정적. 특이사항 없음.'}]
+    },
+    {id:'c4',demo:true,name:'우리바이오팜',industry:'제약·바이오',code:'298990',type:'주식_프로젝트',exposure:95,maturity:'2027-06-30',manager:'김심사',grade:'watch',score:61,change:-3,listed:true,acqPrice:22400,prevClose:21050,priceDate:'2026-07-10',stopLoss:18000,lastCheck:'2026-06-12',nextCheck:'2026-07-14',
+      fin:[
+        {k:'매출액',v:'880억',d:22},{k:'영업이익',v:'54억',d:-12,bad:true},
+        {k:'부채비율',v:'118%',d:9,inv:true},{k:'이자보상배율',v:'3.2배',d:-0.5},
+        {k:'유동비율',v:'204%',d:-6}],
+      disc:[
+        {date:'2026-06-08',type:'공정공시',title:'임상 3상 중간 결과 발표 예정 안내',lv:'info'},
+        {date:'2026-04-25',type:'주요사항보고',title:'제3자배정 유상증자 결정 (150억)',lv:'warn'}],
+      news:[
+        {date:'2026-06-19',src:'약업신문',title:'우리바이오팜 파이프라인, 기술이전 기대감에 관심 집중',s:'pos'},
+        {date:'2026-06-01',src:'바이오스펙',title:'임상 지연 우려에 투자심리 위축',s:'neg'}],
+      triggers:[
+        {lv:'warn',t:'R&D 비용 확대로 수익성 변동',d:'임상 단계 파이프라인 · 결과에 따른 실적 변동성 큼'},
+        {lv:'info',t:'유상증자 자본확충',d:'재무 부담 완화 요인 · 자금 사용처 점검 필요'}],
+      logs:[
+        {date:'2026-06-12',cat:'정기점검',author:'김심사',note:'임상 이벤트 앞두고 뉴스 변동성 확대. 자금 유입(유증)으로 유동성은 양호. 임상 결과 발표까지 관찰 강화.'}]
+    },
+    {id:'c5',demo:true,name:'서진로지스',industry:'종합물류',code:'127450',type:'기타',exposure:60,maturity:'2026-11-30',manager:'박여신',grade:'normal',score:82,change:1,listed:true,acqPrice:9800,prevClose:11300,priceDate:'2026-07-10',stopLoss:9000,lastCheck:'2026-06-27',nextCheck:'2026-08-01',
+      fin:[
+        {k:'매출액',v:'2,410억',d:9},{k:'영업이익',v:'196억',d:14},
+        {k:'부채비율',v:'96%',d:-8,inv:true},{k:'이자보상배율',v:'7.4배',d:0.9},
+        {k:'유동비율',v:'188%',d:5}],
+      disc:[{date:'2026-06-03',type:'정기공시',title:'반기보고서 제출',lv:'info'}],
+      news:[{date:'2026-06-14',src:'물류신문',title:'서진로지스, 이커머스 물류 수요 증가로 안정적 성장',s:'pos'}],
+      triggers:[],
+      logs:[
+        {date:'2026-06-27',cat:'정기점검',author:'박여신',note:'재무구조 우량, 특이사항 없음. 정상 등급 유지. 차기 점검 8월 예정.'}]
+    },
+    {id:'c6',demo:true,name:'남산에프앤비',industry:'식음료 프랜차이즈',code:'089230',type:'수익증권_프로젝트',exposure:45,maturity:'2027-02-28',manager:'정심사',grade:'normal',score:78,change:0,listed:false,lastCheck:'2026-06-21',nextCheck:'2026-07-25',
+      fin:[
+        {k:'매출액',v:'1,120억',d:15},{k:'영업이익',v:'134억',d:19},
+        {k:'부채비율',v:'88%',d:-3,inv:true},{k:'이자보상배율',v:'6.1배',d:0.6},
+        {k:'유동비율',v:'171%',d:7}],
+      disc:[{date:'2026-06-18',type:'공정공시',title:'신규 가맹점 확장 계획 발표',lv:'info'}],
+      news:[{date:'2026-06-16',src:'식품음료신문',title:'남산에프앤비, 신규 브랜드 론칭으로 매출 다변화',s:'pos'}],
+      triggers:[],
+      logs:[
+        {date:'2026-06-21',cat:'정기점검',author:'정심사',note:'실적 견조, 가맹점 순증 지속. 재무 안정적. 정상 등급 유지.'}]
+    }
+  ];
+}
+
+const STORE_KEY='ib_watchlist_v3';
+let state={companies:[],view:'dashboard',current:null,filter:'all',typeFilter:'all',query:''};
+
+/* ---- Shared storage (Firebase Firestore) + 로그인 ----
+   여러 담당자가 같은 데이터를 보도록 Firestore에 관심기업 목록 전체를 문서 1개(companies 배열)로 저장하고,
+   onSnapshot으로 실시간 동기화합니다. 이메일/비밀번호로 로그인한 사용자만 접근할 수 있습니다.
+   firebaseConfig가 비어있으면(=미설정) 로그인 없이 이 기기의 localStorage만 사용합니다(로컬 개발용). */
+const firebaseConfig = {
+  apiKey: "AIzaSyDxL-16oSRuCeGv_7Km98RYn2l3u2r2R1k",
+  authDomain: "ib-asset-project-1649d.firebaseapp.com",
+  projectId: "ib-asset-project-1649d",
+  storageBucket: "ib-asset-project-1649d.firebasestorage.app",
+  messagingSenderId: "1068240873005",
+  appId: "1:1068240873005:web:9f37a1e8be541447e4baa4"
+};
+const FIREBASE_ENABLED = typeof firebase!=='undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey!=='YOUR_API_KEY';
+let db=null, docRef=null, auth=null, fns=null, applyingRemote=false;
+
+function setSyncFlag(on,text){
+  const f=$('#sync-flag');if(!f)return;
+  f.classList.remove('on','off');f.classList.add(on?'on':'off');
+  $('#sync-flag-text').textContent=text;
+}
+
+function localLoad(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw)return JSON.parse(raw);}catch(e){}
+  return null;
+}
+function localSave(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state.companies));}catch(e){}
+}
+
+function load(cb){
+  if(!FIREBASE_ENABLED){
+    state.companies=localLoad()||seed();
+    localSave();
+    setSyncFlag(false,'로컬 저장 모드 (공유 안 됨)');
+    cb&&cb();
+    return;
+  }
+  docRef=db.collection('watchlist').doc('shared');
+  let firstLoad=true;
+  docRef.onSnapshot(snap=>{
+    if(snap.exists && snap.data().companies){
+      state.companies=snap.data().companies;
+    }else if(firstLoad){
+      state.companies=localLoad()||seed();
+      docRef.set({companies:state.companies,updatedAt:Date.now()});
+    }
+    localSave();
+    setSyncFlag(true,'실시간 공유 연결됨');
+    if(firstLoad){firstLoad=false;cb&&cb();}
+    else{applyingRemote=true;render();applyingRemote=false;}
+  },err=>{
+    console.error('firestore error',err);
+    setSyncFlag(false,'연결 실패 (로컬 저장만 동작)');
+    if(firstLoad){state.companies=localLoad()||seed();firstLoad=false;cb&&cb();}
+  });
+}
+function save(){
+  localSave();
+  if(FIREBASE_ENABLED && docRef && !applyingRemote){
+    docRef.set({companies:state.companies,updatedAt:Date.now()}).catch(err=>console.error('save error',err));
+  }
+}
+
+/* ---- 로그인 게이트 (이메일/비밀번호) ----
+   자체 회원가입 UI는 없습니다. 계정은 Firebase 콘솔 > Authentication에서 관리자가 직접 발급합니다. */
+function setupAuthGate(){
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.firestore();
+  auth=firebase.auth();
+  fns=firebase.app().functions('asia-northeast3');
+  // 공개 모드: 로그인 없이 바로 대시보드를 표시합니다. (로그인 게이트를 다시 켜려면 PUBLIC_MODE=false)
+  const PUBLIC_MODE=true;
+  if(PUBLIC_MODE){
+    $('#login-screen').style.display='none';
+    $('#app-root').style.display='';
+    $('#user-bar').style.display='none';
+    load(render);
+    return;
+  }
+  let dataLoaded=false;
+  auth.onAuthStateChanged(user=>{
+    if(user){
+      $('#login-screen').style.display='none';
+      $('#app-root').style.display='';
+      $('#user-bar').style.display='';
+      $('#user-email').textContent=user.email||'';
+      if(!dataLoaded){dataLoaded=true;load(render);}
+    }else{
+      dataLoaded=false;
+      $('#app-root').style.display='none';
+      $('#user-bar').style.display='none';
+      $('#login-screen').style.display='flex';
+      $('#login-pw').value='';
+      setTimeout(()=>$('#login-email').focus(),50);
+    }
+  });
+  const doLogin=()=>{
+    const email=$('#login-email').value.trim();
+    const pw=$('#login-pw').value;
+    const errEl=$('#login-error');
+    if(!email||!pw){errEl.textContent='이메일과 비밀번호를 입력하세요.';errEl.style.display='';return;}
+    errEl.style.display='none';
+    const btn=$('#login-btn');btn.disabled=true;btn.textContent='로그인 중...';
+    auth.signInWithEmailAndPassword(email,pw)
+      .catch(()=>{errEl.textContent='로그인에 실패했습니다. 이메일/비밀번호를 확인하세요.';errEl.style.display='';})
+      .finally(()=>{btn.disabled=false;btn.textContent='로그인';});
+  };
+  $('#login-btn').onclick=doLogin;
+  $('#login-pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  $('#login-email').addEventListener('keydown',e=>{if(e.key==='Enter')$('#login-pw').focus();});
+  $('#logout-btn').onclick=()=>auth.signOut();
+}
+
+/* ============ Helpers ============ */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const fmtDate=d=>d?d.replace(/-/g,'.').slice(2):'';
+function gradeChip(g){const G=GRADES[g];return `<span class="grade ${G.cls}"><span class="gd"></span>${G.label}</span>`;}
+function trendMark(d,inv){
+  if(d==null||d===0)return `<span class="trend flat">—</span>`;
+  const up=d>0;const bad=inv?up:!up;
+  const cls=bad?(up?'bad-up':'down'):(up?'up':'good-down');
+  const arrow=up?'▲':'▼';
+  return `<span class="trend ${cls}">${arrow} ${Math.abs(d)}${inv?'%p':'%'}</span>`;
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+
+function visibleCompanies(){
+  let list=state.companies.slice();
+  if(state.query){const q=state.query.toLowerCase();list=list.filter(c=>c.name.toLowerCase().includes(q)||(c.industry||'').toLowerCase().includes(q));}
+  if(state.filter!=='all')list=list.filter(c=>c.grade===state.filter);
+  if(state.typeFilter!=='all')list=list.filter(c=>c.type===state.typeFilter);
+  return list.sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+}
+
+/* ============ Sidebar refresh ============ */
+function refreshSidebar(){
+  const alerts=state.companies.filter(c=>c.grade==='alert'||c.grade==='caution').length;
+  $('#nav-ews-count').textContent=alerts;
+  $('#nav-list-count').textContent=state.companies.length;
+  document.querySelectorAll('[data-type-count]').forEach(b=>{
+    const t=b.getAttribute('data-type-count');
+    b.textContent=state.companies.filter(c=>c.type===t).length;
+  });
+  const mini=state.companies.filter(c=>c.grade==='alert'||c.grade==='caution')
+    .sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]);
+  const wrap=$('#mini-list');wrap.innerHTML='';
+  if(!mini.length){wrap.innerHTML='<div style="font-size:12px;color:var(--faint)">주의 이상 기업이 없습니다</div>';return;}
+  mini.slice(0,5).forEach(c=>{
+    const r=el('div','mini-row',`<span class="tick" style="background:${GRADES[c.grade].color}"></span><span class="nm">${esc(c.name)}</span><span class="g">${GRADES[c.grade].label}</span>`);
+    r.onclick=()=>openCompany(c.id);wrap.appendChild(r);
+  });
+}
+
+/* ============ Views ============ */
+function setActiveNav(){
+  const items=document.querySelectorAll('.nav-item');
+  items.forEach(n=>n.classList.remove('active'));
+  if(state.view==='ews'){const e=document.querySelector('.nav-item[data-view="ews"]');if(e)e.classList.add('active');return;}
+  if(state.view==='criteria'){const cr=document.querySelector('.nav-item[data-view="criteria"]');if(cr)cr.classList.add('active');return;}
+  if(state.view==='company')return;
+  // dashboard
+  if(state.typeFilter&&state.typeFilter!=='all'){
+    const t=document.querySelector(`.nav-item[data-type="${state.typeFilter}"]`);
+    if(t){t.classList.add('active');return;}
+  }
+  const d=document.querySelector('.nav-item[data-view="dashboard"]:not(#nav-list)');
+  if(d)d.classList.add('active');
+}
+
+function render(){
+  refreshSidebar();
+  const c=$('#content');
+  if(state.view==='dashboard'){
+    c.innerHTML='';c.appendChild(renderDashboard());
+    const typed=state.typeFilter&&state.typeFilter!=='all';
+    $('#page-title').textContent=typed?state.typeFilter:'대시보드';
+    $('#page-sub').textContent=typed?`'${state.typeFilter}' 유형 관심기업만 표시합니다`:'등록된 관심기업의 사후관리 현황을 한눈에 확인합니다';
+    $('#search-box').style.display='';setActiveNav();
+  }
+  else if(state.view==='ews'){c.innerHTML='';c.appendChild(renderEWS());$('#page-title').textContent='조기경보 센터';$('#page-sub').textContent='전체 관심기업의 EWS 트리거와 등급 변동을 통합 조회합니다';$('#search-box').style.display='none';setActiveNav();}
+  else if(state.view==='company'){c.innerHTML='';c.appendChild(renderCompany());$('#page-title').textContent='기업 상세';$('#page-sub').textContent='공개 재무·공시·뉴스 추적 및 사후관리 이력';$('#search-box').style.display='none';setActiveNav();}
+  else if(state.view==='criteria'){c.innerHTML='';c.appendChild(renderCriteria());$('#page-title').textContent='기준 안내';$('#page-sub').textContent='조기경보(EWS)·공시 알람·뉴스 분류의 자동 판정 기준을 안내합니다';$('#search-box').style.display='none';setActiveNav();}
+}
+
+/* ---- Dashboard ---- */
+function renderDashboard(){
+  const frag=document.createDocumentFragment();
+  const cos=state.companies;
+  const typed=state.typeFilter&&state.typeFilter!=='all';
+  const scope=typed?cos.filter(c=>c.type===state.typeFilter):cos;
+  const alertN=scope.filter(c=>c.grade==='alert').length;
+  const cautionN=scope.filter(c=>c.grade==='caution').length;
+  const dueSoon=scope.filter(c=>c.nextCheck&&daysUntil(c.nextCheck)<=7).length;
+  const stopBreached=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='breached';}).length;
+  const stopNear=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='near';}).length;
+  const listedN=scope.filter(c=>c.listed).length;
+
+  // stat strip (선택 유형 기준)
+  const stats=el('div','stats');
+  stats.appendChild(statCard(typed?`${state.typeFilter} 기업`:'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 담당 ${new Set(scope.map(c=>c.manager)).size}명`));
+  stats.appendChild(statCard('경보 · 주의',`${alertN+cautionN}`,'건',`경보 ${alertN} · 주의 ${cautionN}`,(alertN?'alert-accent':cautionN?'caution-accent':'')));
+  stats.appendChild(statCard('손절선 알림',stopBreached,'건',`이탈 ${stopBreached} · 근접 ${stopNear}`,(stopBreached?'alert-accent':stopNear?'caution-accent':'')));
+  stats.appendChild(statCard(typed?'상장 기업':'금주 점검예정',typed?listedN:dueSoon,typed?'개':'건',typed?`비상장 ${scope.length-listedN} · 손절추적 대상 ${listedN}`:'향후 7일 이내 사후점검'));
+  frag.appendChild(stats);
+
+  if(!cos.length){frag.appendChild(emptyState());return frag;}
+
+  const grid=el('div','dash-grid');
+
+  /* --- watch board --- */
+  const board=el('div','section board');
+  const bhead=el('div','section-head');
+  bhead.innerHTML=`<h3>관심기업 워치리스트</h3><span class="cnt" id="board-cnt"></span><div class="spacer"></div>`;
+  const filters=el('div','filters');
+  [['all','전체'],['alert','경보'],['caution','주의'],['watch','관찰'],['normal','정상']].forEach(([k,lb])=>{
+    const b=el('button','chip-btn'+(state.filter===k?' on':''),lb);
+    b.onclick=()=>{state.filter=k;render();};filters.appendChild(b);
+  });
+  bhead.appendChild(filters);
+  board.appendChild(bhead);
+
+  // 딜 유형 필터 바
+  const typeBar=el('div','type-bar');
+  typeBar.appendChild(el('span','tb-label','딜 유형'));
+  const typeCounts=cos.reduce((m,c)=>{m[c.type]=(m[c.type]||0)+1;return m;},{});
+  [['all','전체',cos.length],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['주식_프로젝트','주식_프로젝트',typeCounts['주식_프로젝트']||0],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['기타','기타',typeCounts['기타']||0]].forEach(([k,lb,n])=>{
+    const b=el('button','chip-btn'+(state.typeFilter===k?' on':''),`${lb}<span class="c">${n}</span>`);
+    b.onclick=()=>{state.typeFilter=k;render();};typeBar.appendChild(b);
+  });
+  const repBtn=el('button','btn btn-ghost',`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg> ${typed?state.typeFilter+' ':''}유형 요약 보고서`);
+  repBtn.style.cssText='margin-left:auto;padding:6px 11px;font-size:12.5px';
+  repBtn.onclick=()=>openTypeReport(state.typeFilter);
+  typeBar.appendChild(repBtn);
+  board.appendChild(typeBar);
+
+  const boardBody=el('div');
+  boardBody.innerHTML=`<div class="b-row head">
+    <span></span><span>기업 / 유형</span><span class="hide-sm">모니터링</span><span class="hide-sm">등급</span><span class="hide-sm">상장</span><span style="text-align:right">주가 · 취득比</span><span style="text-align:right">건전성</span></div>`;
+  const list=visibleCompanies();
+  $('#page-sub');
+  list.forEach(c=>boardBody.appendChild(boardRow(c)));
+  if(!list.length)boardBody.appendChild(el('div',null,'<div style="padding:40px;text-align:center;color:var(--muted);font-size:13.5px">조건에 맞는 기업이 없습니다</div>'));
+  board.appendChild(boardBody);
+  grid.appendChild(board);
+
+  /* --- EWS feed --- */
+  const feedSec=el('div','section');
+  const feedEvents=collectFeed();
+  feedSec.appendChild((()=>{const h=el('div','section-head');h.innerHTML=`<h3>조기경보 피드</h3><span class="cnt">${feedEvents.length}</span>`;return h;})());
+  const feed=el('div','feed');
+  if(!feedEvents.length){feed.innerHTML='<div style="padding:32px;text-align:center;color:var(--muted);font-size:13px">활성화된 경보가 없습니다</div>';}
+  feedEvents.slice(0,8).forEach(ev=>{
+    const it=el('div','feed-item');
+    it.innerHTML=`<span class="feed-mark" style="background:${ev.color}"></span>
+      <div class="feed-body">
+        <div class="feed-top"><span class="feed-co">${esc(ev.co)}</span>${gradeChip(ev.grade)}<span class="feed-time">${ev.tag}</span></div>
+        <div class="feed-txt">${esc(ev.text)}</div>
+      </div>`;
+    it.onclick=()=>openCompany(ev.id);
+    feed.appendChild(it);
+  });
+  feedSec.appendChild(feed);
+  grid.appendChild(feedSec);
+
+  frag.appendChild(grid);
+  setTimeout(()=>{const bc=$('#board-cnt');if(bc)bc.textContent=list.length;},0);
+  return frag;
+}
+
+function statCard(lb,vl,unit,meta,extra){
+  const s=el('div','stat'+(extra?' '+extra:''));
+  s.innerHTML=`<div class="lb">${lb}</div><div class="vl">${vl}<small>${unit||''}</small></div><div class="meta">${meta||''}</div>`;
+  return s;
+}
+
+function boardRow(c){
+  const row=el('div','b-row');
+  const G=GRADES[c.grade];
+  const disc=c.disc||[],news=c.news||[],trig=(c.triggers||[]);
+  const activeTrig=trig.filter(t=>t.lv==='alert'||t.lv==='warn').length;
+  const vital=(icon,cnt,title,tone)=>{
+    const on=cnt>0;
+    const styleMap={brand:'background:var(--brand-tint);color:var(--brand-ink)',alert:'background:var(--alert-bg);color:var(--alert-ink)'};
+    const style=on?(styleMap[tone]||styleMap.brand):'';
+    return `<div class="vital" data-on="${on?1:0}"${style?` style="${style}"`:''} title="${title}">${icon}${cnt>0?`<span class="cnt">${cnt}</span>`:''}</div>`;
+  };
+  row.innerHTML=`
+    <span class="b-accent" style="background:${G.color}"></span>
+    <span></span>
+    <div class="b-cell">
+      <div class="b-name">${esc(c.name)}</div>
+      <div class="b-sub">${esc(c.type)}<span class="sep">·</span>${esc(c.industry||'-')}<span class="sep">·</span>${esc(c.manager||'-')}</div>
+    </div>
+    <div class="b-cell hide-sm">
+      <div class="vitals">
+        ${vital('財',(c.fin||[]).length,'공개 재무정보','brand')}
+        ${vital('公',disc.length,'공시 알람','brand')}
+        ${vital('뉴',news.length,'최근 뉴스','brand')}
+        ${vital('!',activeTrig,'EWS 트리거','alert')}
+      </div>
+    </div>
+    <div class="b-cell hide-sm">${gradeChip(c.grade)}</div>
+    <div class="b-cell hide-sm"><span class="listed-tag${c.listed?' is-listed':''}">${c.listed?(c.market?esc(c.market):'상장'):'비상장'}</span></div>
+    <div class="b-cell exp">${(()=>{const pd=priceDelta(c);if(!pd)return '<span style="color:var(--faint);font-size:11.5px">비상장</span>';let s=`<div class="price-tag ${priceCls(pd.dir)}" style="justify-content:flex-end">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</div>`;const ss=stopStatus(c);if(ss&&ss.level==='breached')s+=`<div class="stop-flag breached">손절선 이탈</div>`;else if(ss&&ss.level==='near')s+=`<div class="stop-flag near">손절 근접</div>`;return s;})()}</div>
+    <div class="b-cell">
+      <div class="score-wrap">
+        <div class="score-bar"><i style="width:${c.score}%;background:${scoreColor(c.score)}"></i></div>
+        <span class="score-n">${c.score}</span>
+      </div>
+    </div>`;
+  row.onclick=()=>openCompany(c.id);
+  return row;
+}
+function scoreColor(s){if(s>=75)return'var(--normal)';if(s>=60)return'var(--watch)';if(s>=45)return'var(--caution)';return'var(--alert)';}
+
+/* --- 주가 추적: 취득단가 대비 전일종가 증감 --- */
+function priceDelta(c){
+  if(!c||!c.listed)return null;
+  const acq=+c.acqPrice,prev=+c.prevClose;
+  if(!acq||!prev)return null;
+  const diff=prev-acq, rate=diff/acq*100;
+  return {acq,prev,diff,rate,dir:diff>0?'up':diff<0?'down':'flat'};
+}
+function priceCls(dir){return dir==='up'?'price-up':dir==='down'?'price-down':'price-flat';}
+function priceArrow(dir){return dir==='up'?'▲':dir==='down'?'▼':'—';}
+function fmtWon(n){return (n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString();}
+function fmtRate(r){return (r>0?'+':r<0?'-':'')+Math.abs(r).toFixed(1)+'%';}
+
+/* --- 업종 자동 분류 (데모: 기업명 키워드 기반 · 실제 운영 시 기업개요 API 연동) --- */
+function autoIndustry(name){
+  const n=name||'';
+  const rules=[
+    [/바이오|팜|제약|파마|메디|헬스/,'제약·바이오'],
+    [/디스플레이/,'디스플레이 부품'],
+    [/반도체|전자|일렉|세미/,'반도체·전자'],
+    [/2차전지|이차전지|배터리|양극재|음극재/,'2차전지 소재'],
+    [/머티리얼|소재|케미|화학/,'소재·화학'],
+    [/로지스|물류|택배|운송|해운/,'물류·운송'],
+    [/에프앤비|푸드|식품|외식|프랜차이즈/,'식음료'],
+    [/에너지|발전|태양광|수소/,'에너지'],
+    [/게임|엔터|미디어|콘텐츠/,'미디어·엔터'],
+    [/건설|건축|엔지니어|플랜트/,'건설·엔지니어링'],
+    [/증권|캐피탈|금융|은행|보험/,'금융'],
+    [/바이오|진단/,'헬스케어']
+  ];
+  for(const [re,v] of rules){if(re.test(n))return v;}
+  return '자동 분류';
+}
+
+/* --- 손절선 상태 --- */
+function stopStatus(c){
+  if(!c||!c.listed||!c.stopLoss||!c.prevClose)return null;
+  const sl=+c.stopLoss, prev=+c.prevClose;
+  const gap=(prev-sl)/sl*100; // 전일종가가 손절선 대비 몇 % 위인지
+  const level = prev<=sl ? 'breached' : (gap<=10 ? 'near' : 'safe');
+  const label = level==='breached'?'손절선 이탈':level==='near'?'손절선 근접':'여유';
+  return {sl,gap,level,label};
+}
+
+function collectFeed(){
+  const evts=[];
+  state.companies.forEach(c=>{
+    const ss=stopStatus(c);
+    if(ss&&ss.level==='breached')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--alert)',text:`[손절] 전일종가 ${fmtWon(c.prevClose)}원이 손절선 ${fmtWon(c.stopLoss)}원 이탈 (${fmtRate(ss.gap)})`,rank:4,tag:'손절'});
+    else if(ss&&ss.level==='near')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--watch)',text:`[손절] 손절선 ${fmtWon(c.stopLoss)}원 근접 · 전일종가 대비 ${fmtRate(ss.gap)}`,rank:2,tag:'손절'});
+    (c.triggers||[]).forEach(t=>{if(t.lv==='alert'||t.lv==='warn')evts.push({id:c.id,co:c.name,grade:c.grade,color:GRADES[c.grade].color,text:`[EWS] ${t.t} — ${t.d}`,rank:t.lv==='alert'?3:2,tag:'EWS'});});
+    (c.disc||[]).forEach(d=>{if(d.lv==='alert'||d.lv==='warn')evts.push({id:c.id,co:c.name,grade:c.grade,color:d.lv==='alert'?'var(--alert)':'var(--watch)',text:`[공시] ${d.title}`,rank:d.lv==='alert'?3:1,tag:fmtDate(d.date)});});
+    (c.news||[]).forEach(n=>{if(n.s==='neg')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--caution)',text:`[뉴스] ${n.title} · ${n.src}`,rank:1,tag:fmtDate(n.date)});});
+  });
+  return evts.sort((a,b)=>b.rank-a.rank);
+}
+
+function daysUntil(d){const t=new Date(d)-new Date('2026-07-11');return Math.ceil(t/86400000);}
+
+function emptyState(){
+  const e=el('div','section');
+  e.innerHTML=`<div class="empty">
+    <svg class="ei" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+    <h3>등록된 관심기업이 없습니다</h3>
+    <p>사후관리할 기업을 관심기업으로 등록하면 공개 재무정보·공시·뉴스가 자동으로 추적되고, 조기경보와 사후관리 이력을 관리할 수 있습니다.</p>
+    <button class="btn btn-primary" onclick="openAdd()">첫 관심기업 추가</button>
+  </div>`;
+  return e;
+}
+
+/* ---- EWS center ---- */
+function renderEWS(){
+  const frag=document.createDocumentFragment();
+  const sec=el('div','section');
+  sec.appendChild((()=>{const h=el('div','section-head');h.innerHTML=`<h3>기업별 조기경보 현황</h3><span class="cnt">${state.companies.length}</span>`;return h;})());
+  const body=el('div');
+  body.innerHTML=`<div class="b-row head" style="grid-template-columns:14px 1.5fr 90px 1fr 90px 96px">
+    <span></span><span>기업</span><span>등급</span><span>활성 트리거</span><span style="text-align:right">등급변동</span><span style="text-align:right">건전성</span></div>`;
+  const sorted=state.companies.slice().sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+  if(!sorted.length)body.innerHTML+='<div style="padding:40px;text-align:center;color:var(--muted)">등록된 기업이 없습니다</div>';
+  sorted.forEach(c=>{
+    const trig=(c.triggers||[]).filter(t=>t.lv!=='info');
+    const ss=stopStatus(c);
+    const trigTxt=trig.map(t=>esc(t.t));
+    if(ss&&ss.level==='breached')trigTxt.unshift('<span class="price-down">손절선 이탈</span>');
+    else if(ss&&ss.level==='near')trigTxt.unshift('<span style="color:var(--watch-ink)">손절선 근접</span>');
+    const chval=c.change||0;
+    const chg=chval>0?`<span class="trend up">▲ ${chval}</span>`:chval<0?`<span class="trend down">▼ ${Math.abs(chval)}</span>`:`<span class="trend flat">—</span>`;
+    const r=el('div','b-row');r.style.gridTemplateColumns='14px 1.5fr 90px 1fr 90px 96px';
+    r.innerHTML=`<span class="b-accent" style="background:${GRADES[c.grade].color}"></span><span></span>
+      <div class="b-cell"><div class="b-name">${esc(c.name)}</div><div class="b-sub">${esc(c.industry||'')}</div></div>
+      <div class="b-cell">${gradeChip(c.grade)}</div>
+      <div class="b-cell" style="font-size:12.5px;color:var(--muted)">${trigTxt.length?trigTxt.join(' · '):'<span style="color:var(--faint)">없음</span>'}</div>
+      <div class="b-cell" style="text-align:right">${chg}</div>
+      <div class="b-cell"><div class="score-wrap"><div class="score-bar"><i style="width:${c.score}%;background:${scoreColor(c.score)}"></i></div><span class="score-n">${c.score}</span></div></div>`;
+    r.onclick=()=>openCompany(c.id);
+    body.appendChild(r);
+  });
+  sec.appendChild(body);
+  frag.appendChild(sec);
+  return frag;
+}
+
+/* ---- 기준 안내 ---- */
+function renderCriteria(){
+  const frag=document.createDocumentFragment();
+
+  const chipList=(arr,cls)=>arr.map(k=>`<span class="chip-btn" style="cursor:default">${esc(k)}</span>`).join('');
+
+  // 1) EWS 등급 체계
+  const gradeSec=el('div','section');
+  gradeSec.appendChild(secHead('조기경보(EWS) 등급 체계','기업 등록·수동 조정 시 적용되는 기본 건전성 스코어'));
+  const gradeBody=el('div');
+  gradeBody.style.cssText='padding:6px 18px 18px';
+  gradeBody.innerHTML=`
+    <div class="rep-kv" style="grid-template-columns:110px 1fr 90px;margin-top:10px">
+      <dt></dt><dt style="color:var(--muted);font-size:11.5px">설명</dt><dt style="color:var(--muted);font-size:11.5px;text-align:right">기본 스코어</dt>
+      <dd>${gradeChip('normal')}</dd><dd class="rep-p">특이사항 없음, 정상 모니터링 대상</dd><dd class="mono" style="text-align:right">80 / 100</dd>
+      <dd>${gradeChip('watch')}</dd><dd class="rep-p">일부 지표 변동 등 관찰이 필요한 상태</dd><dd class="mono" style="text-align:right">64 / 100</dd>
+      <dd>${gradeChip('caution')}</dd><dd class="rep-p">재무·공시·뉴스상 주의 신호가 감지된 상태</dd><dd class="mono" style="text-align:right">52 / 100</dd>
+      <dd>${gradeChip('alert')}</dd><dd class="rep-p">부도·자본잠식 등 중대한 위험 신호가 감지된 상태</dd><dd class="mono" style="text-align:right">36 / 100</dd>
+    </div>
+    <p style="font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.5">등급은 관심기업 등록 시 담당자가 직접 지정하거나, 기업 상세 화면의 "사후관리 이력 추가"에서 조정할 수 있습니다. 아래 공시·뉴스 자동 분류는 등급을 자동으로 바꾸지는 않고, 대시보드의 조기경보 피드에 노출되는 참고 신호입니다.</p>`;
+  gradeSec.appendChild(gradeBody);
+  frag.appendChild(gradeSec);
+
+  // 2) DART 공시 자동 분류 기준
+  const dartSec=el('div','section');
+  dartSec.appendChild(secHead('공시 알람 자동 분류 기준','DART 공시 제목에 아래 키워드가 포함되면 자동으로 분류됩니다'));
+  const dartBody=el('div');
+  dartBody.style.cssText='padding:14px 18px 18px';
+  dartBody.innerHTML=`
+    <div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="pill alert">중요</span><span style="font-size:12.5px;color:var(--muted)">경보(alert) — 조기경보 피드에 최우선 노출</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${chipList(['부도','파산','회생절차','상장폐지','감사의견거절','감사의견 거절','자본잠식'])}</div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="pill warn">주의</span><span style="font-size:12.5px;color:var(--muted)">주의(warn) — 조기경보 피드에 노출</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${chipList(['유상증자','무상증자','전환사채','신주인수권부사채','교환사채','차입금','소송','영업정지','계약해지','타법인 주식 및 출자증권 양수'])}</div>
+    </div>
+    <p style="font-size:11.5px;color:var(--faint);line-height:1.5">위 키워드에 해당하지 않는 공시는 "정보(info)"로 분류되어 목록에는 표시되지만 피드에는 노출되지 않습니다. 종목코드가 있으면 DART 공시를, 없으면(비상장) 회사명이 DART에 등록된 경우 이름으로 매칭해 조회합니다.</p>`;
+  dartSec.appendChild(dartBody);
+  frag.appendChild(dartSec);
+
+  // 3) 뉴스 자동 분류 기준
+  const newsSec=el('div','section');
+  newsSec.appendChild(secHead('뉴스 자동 분류 기준','네이버 증권 종목뉴스 제목에 아래 키워드가 포함되면 자동으로 분류됩니다 (부정이 중요보다 우선)'));
+  const newsBody=el('div');
+  newsBody.style.cssText='padding:14px 18px 18px';
+  newsBody.innerHTML=`
+    <div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="pill neg">부정</span><span style="font-size:12.5px;color:var(--muted)">조기경보 피드에 노출</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${chipList(['감사의견','한정','의견거절','부적정','계속기업','회계처리','외부감사','횡령','배임','압수수색','검찰','금감원','공정위','수사','소송','영업정지','공장','화재','리콜','생산중단','노조','파업'])}</div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="pill imp">중요</span><span style="font-size:12.5px;color:var(--muted)">자금조달·M&amp;A 등 주요 이벤트 신호</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${chipList(['유상증자','CB','BW','RCPS','전환사채','신주','자금조달','M&A','매각','인수','IPO','상장','Pre-IPO','FI','SI'])}</div>
+    </div>
+    <p style="font-size:11.5px;color:var(--faint);line-height:1.5">위 키워드에 해당하지 않는 뉴스는 "중립"으로 분류됩니다. 종목코드가 있는 상장기업만 뉴스 자동 조회가 가능합니다.</p>`;
+  newsSec.appendChild(newsBody);
+  frag.appendChild(newsSec);
+
+  // 4) 손절선 상태 기준
+  const stopSec=el('div','section');
+  stopSec.appendChild(secHead('손절선 상태 판정 기준','상장 관심기업의 전일종가와 손절선을 비교해 자동으로 판정합니다'));
+  const stopBody=el('div');
+  stopBody.style.cssText='padding:6px 18px 18px';
+  stopBody.innerHTML=`
+    <div class="rep-kv" style="grid-template-columns:130px 1fr;margin-top:10px">
+      <dt><span class="stop-chip stop-breached"><span class="gd"></span>손절선 이탈</span></dt><dd class="rep-p">전일종가가 손절선 이하로 하락 (전일종가 ≤ 손절선)</dd>
+      <dt><span class="stop-chip stop-near"><span class="gd"></span>손절선 근접</span></dt><dd class="rep-p">전일종가가 손절선보다 높지만 그 차이가 <b>10% 이내</b></dd>
+      <dt><span class="stop-chip stop-safe"><span class="gd"></span>여유</span></dt><dd class="rep-p">전일종가가 손절선보다 10%를 초과해 높음</dd>
+    </div>
+    <p style="font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.5">손절선 이탈은 조기경보 피드에 가장 높은 우선순위로, 근접은 그 다음 우선순위로 노출됩니다.</p>`;
+  stopSec.appendChild(stopBody);
+  frag.appendChild(stopSec);
+
+  // 5) 조기경보 피드 구성 기준
+  const feedSec=el('div','section');
+  feedSec.appendChild(secHead('조기경보 피드 노출 우선순위','대시보드 "조기경보 피드"에 표시되는 순서 기준입니다'));
+  const feedBody=el('div');
+  feedBody.style.cssText='padding:8px 18px 18px';
+  feedBody.innerHTML=`
+    <div class="rep-li">손절선 이탈 (최우선)</div>
+    <div class="rep-li">공시 경보(alert) · EWS 트리거 경보(alert)</div>
+    <div class="rep-li">손절선 근접 · 공시 주의(warn) · EWS 트리거 주의(warn) · 부정 뉴스</div>`;
+  feedSec.appendChild(feedBody);
+  frag.appendChild(feedSec);
+
+  return frag;
+}
+
+/* ---- Company detail ---- */
+function renderCompany(){
+  const c=state.companies.find(x=>x.id===state.current);
+  const frag=document.createDocumentFragment();
+  if(!c){frag.appendChild(el('div',null,'기업을 찾을 수 없습니다'));return frag;}
+
+  // back
+  const back=el('button','btn btn-ghost',`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg> 목록으로`);
+  back.style.marginBottom='16px';back.onclick=()=>{state.view='dashboard';render();};
+  frag.appendChild(back);
+
+  // head
+  const head=el('div','detail-head');
+  const activeTrig=(c.triggers||[]).filter(t=>t.lv!=='info').length;
+  head.innerHTML=`
+    <div class="dh-top">
+      <div class="dh-title">
+        <h2>${esc(c.name)}</h2>
+        <div class="dh-tags">
+          ${gradeChip(c.grade)}
+          ${(!c.industry||c.industry==='자동 분류')?`<span class="tag" style="cursor:pointer;border-style:dashed;color:var(--brand-ink)" title="클릭해서 업종 직접 입력" onclick="editInfoPrompt('${c.id}')">업종 미분류 · 입력하기</span>`:`<span class="tag">${esc(c.industry)}</span>`}
+          ${c.code?`<span class="tag mono">${esc(c.code)}</span>`:''}
+          ${c.listed?`<span class="tag">상장${c.market?' · '+esc(c.market):''}</span>`:'<span class="tag">비상장</span>'}
+          ${c.team?`<span class="tag">${esc(c.team)}</span>`:''}
+          <span class="tag">담당 ${esc(c.manager||'-')}</span>
+        </div>
+      </div>
+      <div class="dh-actions">
+        <button class="btn btn-ghost" id="btn-edit-info"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> 정보 수정</button>
+        <button class="btn btn-ghost" id="btn-report"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> 보고서 생성</button>
+        <button class="btn btn-danger" id="btn-remove"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg> 관심 해제</button>
+      </div>
+    </div>
+    <div class="dh-metrics">
+      <div class="dh-m"><div class="l">딜 유형</div><div class="v" style="font-size:15px">${esc(c.type)}</div></div>
+      <div class="dh-m"><div class="l">만기일</div><div class="v" style="font-size:15px">${c.maturity?c.maturity.replace(/-/g,'.'):'-'}</div></div>
+      <div class="dh-m"><div class="l">건전성 스코어</div><div class="v" style="color:${scoreColor(c.score)}">${c.score}<span style="font-size:12px;color:var(--muted)"> /100</span></div></div>
+      <div class="dh-m"><div class="l">활성 EWS 트리거</div><div class="v" style="color:${activeTrig?'var(--alert)':'var(--ink)'}">${activeTrig}<span style="font-size:12px;color:var(--muted)"> 건</span></div></div>
+    </div>`;
+  frag.appendChild(head);
+
+  const grid=el('div','detail-grid');
+  const left=el('div');const right=el('div');
+
+  // 주가 추적 (상장기업)
+  if(c.listed){
+    const priceSec=el('div','section');
+    priceSec.appendChild(secHead('주가 추적',`종목코드 ${esc(c.code||'-')} · 시세연동`,`${c.demo?'<span class="demo-flag">데모</span>':''}<button class="btn btn-ghost" id="btn-edit-price" style="padding:6px 11px;font-size:12.5px">취득단가·종가 수정</button>`));
+    const pd=priceDelta(c);
+    if(pd){
+      const cls=priceCls(pd.dir);
+      priceSec.appendChild(el('div','price-cells',`
+        <div class="pp-cell"><div class="l">취득단가</div><div class="v">${fmtWon(pd.acq)}<small>원</small></div></div>
+        <div class="pp-cell"><div class="l">전일종가${c.priceDate?` <span style="color:var(--faint)">(${fmtDate(c.priceDate)})</span>`:''}</div><div class="v">${fmtWon(pd.prev)}<small>원</small></div></div>
+        <div class="pp-cell"><div class="l">증감</div><div class="v ${cls}">${pd.diff>0?'+':''}${fmtWon(pd.diff)}<small>원</small></div></div>`));
+      priceSec.appendChild(el('div','pp-hero',`
+        <span class="l">취득단가 대비 전일종가 증감률</span>
+        <span class="r ${cls}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</span>`));
+      const ss=stopStatus(c);
+      if(ss){
+        if(ss.level==='breached'){
+          priceSec.appendChild(el('div','stop-banner',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>손절선 이탈 — 전일종가 ${fmtWon(pd.prev)}원이 손절선 ${fmtWon(ss.sl)}원 아래로 하회했습니다 (손절선 대비 ${fmtRate(ss.gap)})`));
+        }
+        priceSec.appendChild(el('div','pp-stop',`
+          <span class="sl">손절선<b>${fmtWon(ss.sl)}원</b></span>
+          <span class="stop-chip stop-${ss.level}"><span class="gd"></span>${ss.label}</span>
+          <span class="gap">전일종가 손절선 대비 ${fmtRate(ss.gap)}</span>`));
+      }else{
+        priceSec.appendChild(el('div','pp-stop',`<span class="sl" style="color:var(--faint)">손절선 미설정 — 우측 '취득단가·종가 수정'에서 설정할 수 있습니다</span>`));
+      }
+    }else{
+      priceSec.appendChild(el('div','pp-empty',`<span>취득단가와 전일종가를 입력하면 증감률이 계산됩니다.</span><button class="btn btn-primary" id="btn-edit-price2" style="padding:6px 12px;font-size:12.5px">입력</button>`));
+    }
+    left.appendChild(priceSec);
+  }
+
+  // Financials (요약재무제표)
+  const finSec=el('div','section');
+  const finRefetchBtn=(c.crno||c.code)?`<button class="btn btn-ghost" id="btn-fin-refetch" style="padding:6px 11px;font-size:12.5px">재조회</button>`:'';
+  const finEditBtn=`<button class="btn btn-ghost" id="btn-fin-edit" style="padding:6px 11px;font-size:12.5px">직접 입력</button>`;
+  const finSrcLabel=c.finSource==='dart'?'DART 재무제표':c.finSource==='fsc'?'금융위원회 기업 재무정보':c.finSource==='naver'?'네이버 증권':c.finSource==='manual'?'직접 입력':'';
+  finSec.appendChild(secHead('요약재무제표',c.bizYear?`${c.bizYear}년 사업연도${finSrcLabel?' · '+finSrcLabel:''}`:`최근 공시 기준 · 전년동기 대비`,c.demo?'<span class="demo-flag">데모 데이터</span>':finRefetchBtn+finEditBtn));
+  const ft=el('table','fin-table');
+  ft.innerHTML=`<thead><tr><th>지표</th><th>값</th><th>YoY</th></tr></thead><tbody>${
+    (c.fin||[]).map(f=>`<tr><td>${esc(f.k)}</td><td class="num">${esc(f.v)}</td><td>${trendMark(f.d,f.inv)}</td></tr>`).join('')
+  }</tbody>`;
+  finSec.appendChild(ft);
+  left.appendChild(finSec);
+
+  // 재무상태표 / 손익계산서 (DART 재무제표 · 금융위원회 기업 재무정보 연동)
+  if(c.crno||c.code){
+    const bsRefetchBtn=`<button class="btn btn-ghost" id="btn-bs-refetch" style="padding:6px 11px;font-size:12.5px">재조회</button><button class="btn btn-ghost" id="btn-bs-edit" style="padding:6px 11px;font-size:12.5px">직접 입력</button>`;
+    const bsSec=el('div','section');
+    bsSec.appendChild(secHead('재무상태표',`${c.bizYear||''}년 사업연도`,bsRefetchBtn));
+    if((c.finBS||[]).length){
+      const bt=el('table','fin-table');
+      bt.innerHTML=`<thead><tr><th>계정과목</th><th>당기</th><th>전기</th><th>증감률</th></tr></thead><tbody>${
+        c.finBS.map(r=>`<tr><td>${esc(r.account)}</td><td class="num">${esc(r.thisAmt)}</td><td class="num">${esc(r.prevAmt)}</td><td>${trendMark(r.d,false)}</td></tr>`).join('')
+      }</tbody>`;
+      bsSec.appendChild(bt);
+    }else{
+      bsSec.appendChild(el('div',null,'<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">조회된 재무상태표가 없습니다</div>'));
+    }
+    left.appendChild(bsSec);
+
+    const isRefetchBtn=`<button class="btn btn-ghost" id="btn-is-refetch" style="padding:6px 11px;font-size:12.5px">재조회</button><button class="btn btn-ghost" id="btn-is-edit" style="padding:6px 11px;font-size:12.5px">직접 입력</button>`;
+    const isSec=el('div','section');
+    isSec.appendChild(secHead('손익계산서',`${c.bizYear||''}년 사업연도`,isRefetchBtn));
+    if((c.finIS||[]).length){
+      const it=el('table','fin-table');
+      it.innerHTML=`<thead><tr><th>계정과목</th><th>당기</th><th>전기</th><th>증감률</th></tr></thead><tbody>${
+        c.finIS.map(r=>`<tr><td>${esc(r.account)}</td><td class="num">${esc(r.thisAmt)}</td><td class="num">${esc(r.prevAmt)}</td><td>${trendMark(r.d,false)}</td></tr>`).join('')
+      }</tbody>`;
+      isSec.appendChild(it);
+    }else{
+      isSec.appendChild(el('div',null,'<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">조회된 손익계산서가 없습니다</div>'));
+    }
+    left.appendChild(isSec);
+  }
+
+  // EWS triggers
+  const trigSec=el('div','section');
+  trigSec.appendChild(secHead('조기경보(EWS) 트리거',`${(c.triggers||[]).length}건 감지`));
+  if(!(c.triggers||[]).length){trigSec.appendChild(el('div',null,'<div style="padding:26px;text-align:center;color:var(--muted);font-size:13px">감지된 이상징후가 없습니다</div>'));}
+  (c.triggers||[]).forEach(t=>{
+    const colors={alert:['var(--alert-bg)','var(--alert)'],warn:['var(--watch-bg)','var(--watch)'],info:['var(--brand-tint)','var(--brand)']}[t.lv];
+    const item=el('div','trig');
+    item.innerHTML=`<div class="trig-ico" style="background:${colors[0]};color:${colors[1]}">${t.lv==='alert'?'!':t.lv==='warn'?'▲':'i'}</div>
+      <div class="trig-body"><div class="t">${esc(t.t)}</div><div class="d">${esc(t.d)}</div></div>`;
+    trigSec.appendChild(item);
+  });
+  left.appendChild(trigSec);
+
+  // Disclosures (right)
+  const discSec=el('div','section');
+  const dartCheckBtn=`<button class="btn btn-ghost" id="btn-dart-check" style="padding:6px 11px;font-size:12.5px">재조회</button>`;
+  discSec.appendChild(secHead('공시 알람',`${(c.disc||[]).length}건 · DART 연동`,dartCheckBtn));
+  if(!(c.disc||[]).length)discSec.appendChild(el('div',null,'<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">수신된 공시가 없습니다</div>'));
+  (c.disc||[]).forEach(d=>{
+    const r=el('div','list-row');
+    if(d.url)r.style.cursor='pointer';
+    r.innerHTML=`<div class="lr-date">${fmtDate(d.date)}</div>
+      <div class="lr-body"><div class="lr-title">${esc(d.title)}${d.url?' <span style="color:var(--faint);font-weight:400">↗</span>':''}</div>
+        <div class="lr-meta"><span class="pill ${d.lv}">${d.lv==='alert'?'중요':d.lv==='warn'?'주의':'정보'}</span>${esc(d.type)}</div></div>`;
+    if(d.url)r.onclick=()=>window.open(d.url,'_blank','noopener');
+    discSec.appendChild(r);
+  });
+  right.appendChild(discSec);
+
+  // News (right)
+  const newsSec=el('div','section');
+  const newsRefetchBtn=c.code?`<button class="btn btn-ghost" id="btn-news-refetch" style="padding:6px 11px;font-size:12.5px">재조회</button>`:'';
+  newsSec.appendChild(secHead('최근 뉴스',`${(c.news||[]).length}건`,c.demo?'<span class="demo-flag">데모</span>':newsRefetchBtn));
+  if(!(c.news||[]).length)newsSec.appendChild(el('div',null,'<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">관련 뉴스가 없습니다</div>'));
+  (c.news||[]).forEach(n=>{
+    const sLabel={neg:'부정',pos:'긍정',neu:'중립',imp:'중요'}[n.s];
+    const r=el('div','list-row');
+    if(n.url)r.style.cursor='pointer';
+    r.innerHTML=`<div class="lr-date">${fmtDate(n.date)}</div>
+      <div class="lr-body"><div class="lr-title">${esc(n.title)}${n.url?' <span style="color:var(--faint);font-weight:400">↗</span>':''}</div>
+        <div class="lr-meta"><span class="pill ${n.s}">${sLabel}</span>${esc(n.src)}</div></div>`;
+    if(n.url)r.onclick=()=>window.open(n.url,'_blank','noopener');
+    newsSec.appendChild(r);
+  });
+  right.appendChild(newsSec);
+
+  grid.appendChild(left);grid.appendChild(right);
+  frag.appendChild(grid);
+
+  setTimeout(()=>{
+    const rb=$('#btn-report');if(rb)rb.onclick=()=>openReport(c.id);
+    const ei=$('#btn-edit-info');if(ei)ei.onclick=()=>editInfoPrompt(c.id);
+    const rm=$('#btn-remove');if(rm)rm.onclick=()=>removeCompany(c.id);
+    const ep=$('#btn-edit-price');if(ep)ep.onclick=()=>editPricePrompt(c.id);
+    const ep2=$('#btn-edit-price2');if(ep2)ep2.onclick=()=>editPricePrompt(c.id);
+    const dc=$('#btn-dart-check');if(dc)dc.onclick=()=>runDartCheckNow(c.id);
+    const nr=$('#btn-news-refetch');if(nr)nr.onclick=()=>runDartCheckNow(c.id);
+    const fr=$('#btn-fin-refetch');if(fr)fr.onclick=()=>fetchCompanyFinancials(c.id,c.crno,c.bizYear||(new Date().getFullYear()-1));
+    const fe=$('#btn-fin-edit');if(fe)fe.onclick=()=>editFinPrompt(c.id);
+    const bsr=$('#btn-bs-refetch');if(bsr)bsr.onclick=()=>fetchCompanyFinancials(c.id,c.crno,c.bizYear||(new Date().getFullYear()-1));
+    const isr=$('#btn-is-refetch');if(isr)isr.onclick=()=>fetchCompanyFinancials(c.id,c.crno,c.bizYear||(new Date().getFullYear()-1));
+    const bse=$('#btn-bs-edit');if(bse)bse.onclick=()=>editStatementPrompt(c.id,'BS');
+    const ise=$('#btn-is-edit');if(ise)ise.onclick=()=>editStatementPrompt(c.id,'IS');
+  },0);
+  return frag;
+}
+
+function secHead(title,cnt,right){
+  const h=el('div','section-head');
+  h.innerHTML=`<h3>${title}</h3>${cnt?`<span class="cnt">${cnt}</span>`:''}<div class="spacer"></div>${right||''}`;
+  return h;
+}
+
+/* ============ Actions ============ */
+function openCompany(id){state.current=id;state.view='company';window.scrollTo(0,0);render();}
+
+function openAdd(){
+  ['f-name','f-code','f-mgr','f-acq','f-prev','f-stop','f-crno'].forEach(i=>{const e=$('#'+i);if(e)e.value='';});
+  $('#f-industry').value='자동 분류';
+  $('#f-type').value='공모주일임';$('#f-grade').value='normal';$('#f-maturity').value='';
+  $('#f-team').value='IB금융1팀';
+  $('#f-bizyear').value=new Date().getFullYear()-1;
+  $('#f-listed').value='no';$('#f-stock-fields').style.display='none';
+  $('#add-overlay').classList.add('open');setTimeout(()=>$('#f-name').focus(),50);
+}
+function closeModals(){document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('open'));}
+
+function saveCompany(){
+  const name=$('#f-name').value.trim();
+  if(!name){$('#f-name').focus();$('#f-name').style.borderColor='var(--alert)';return;}
+  const grade=$('#f-grade').value;
+  const scoreByGrade={normal:80,watch:64,caution:52,alert:36}[grade];
+  const isListed=$('#f-listed').value==='yes';
+  const crno=$('#f-crno').value.trim();
+  const bizYear=$('#f-bizyear').value.trim();
+  const co={
+    id:'c'+Date.now(),name,industry:autoIndustry(name),code:$('#f-code').value.trim(),
+    type:$('#f-type').value,maturity:$('#f-maturity').value,crno,bizYear,
+    team:$('#f-team').value,manager:$('#f-mgr').value.trim()||'미지정',grade,score:scoreByGrade,change:0,
+    listed:isListed,acqPrice:isListed?(+$('#f-acq').value||0):0,prevClose:isListed?(+$('#f-prev').value||0):0,stopLoss:isListed?(+$('#f-stop').value||0):0,priceDate:isListed?'2026-07-10':'',
+    lastCheck:'2026-07-11',nextCheck:'',
+    fin:[
+      {k:'매출액',v:'집계중',d:null},{k:'영업이익',v:'집계중',d:null},
+      {k:'부채비율',v:'집계중',d:null,inv:true},{k:'이자보상배율',v:'집계중',d:null},{k:'유동비율',v:'집계중',d:null}],
+    disc:[],news:[],triggers:grade==='normal'?[]:[{lv:grade==='alert'?'alert':'warn',t:'초기 등급 지정',d:'등록 시 '+GRADES[grade].label+' 등급으로 지정됨 · 세부 트리거 점검 필요'}],
+    logs:[{date:'2026-07-11',cat:'정기점검',author:$('#f-mgr').value.trim()||'미지정',note:'관심기업으로 신규 등록. 공개 재무정보·공시·뉴스 모니터링 활성화. 초기 등급: '+GRADES[grade].label+'.'}]
+  };
+  state.companies.push(co);save();closeModals();
+  state.view='dashboard';state.filter='all';render();
+  toast(`'${name}' 관심기업으로 등록되었습니다`);
+  if(co.code)runDartCheckNow(co.id); // 최초 등록 시 공시(90일 백필) + 상장기업 전일종가 1회 자동 조회
+  if(bizYear&&(co.code||crno))fetchCompanyFinancials(co.id,crno,bizYear); // 종목코드 있으면 DART 우선, 없으면 법인등록번호로 조회
+}
+
+/* ---- 금융위원회 기업 재무정보 자동 조회 ---- */
+function fetchCompanyFinancials(id,crno,bizYear){
+  if(!fns){toast('재무정보 자동 조회는 공유 모드에서만 사용할 수 있습니다');return;}
+  toast('법인등록번호로 재무정보를 조회하는 중입니다...');
+  fns.httpsCallable('fetchCompanyFinancials')({id,crno,bizYear})
+    .then(res=>{
+      const {found}=res.data||{};
+      toast(found?'요약재무제표·재무상태표·손익계산서를 불러왔습니다':'해당 법인등록번호·사업연도의 재무정보를 찾지 못했습니다');
+    })
+    .catch(err=>{
+      console.error('fetchCompanyFinancials error',err);
+      toast('재무정보 조회에 실패했습니다: '+(err.message||'알 수 없는 오류'));
+    });
+}
+
+function removeCompany(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  if(!confirm(`'${c.name}'을(를) 관심기업에서 해제하시겠습니까?\n사후관리 이력을 포함한 모니터링 데이터가 삭제됩니다.`))return;
+  state.companies=state.companies.filter(x=>x.id!==id);save();
+  state.view='dashboard';render();
+  toast(`'${c.name}' 관심 해제되었습니다`);
+}
+
+function addLogPrompt(id){
+  // inline mini-modal via prompt-style form injected into add-overlay reuse
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const ov=$('#add-overlay');
+  ov.querySelector('.modal').innerHTML=`
+    <div class="modal-head"><h3>사후관리 이력 추가 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="field-2">
+        <div class="field"><label>구분</label><select id="l-cat"><option>정기점검</option><option>현장실사</option><option>재무리뷰</option><option>약정점검</option><option>등급조정</option><option>기타</option></select></div>
+        <div class="field"><label>점검일</label><input type="date" id="l-date" value="2026-07-11"></div>
+      </div>
+      <div class="field"><label>담당자</label><input type="text" id="l-author" value="${esc(c.manager)}"></div>
+      <div class="field"><label>내용</label><textarea id="l-note" placeholder="점검 내용, 특이사항, 조치사항 등을 기록합니다"></textarea></div>
+      <div class="field">
+        <label>등급 조정 <span class="hint">· 선택</span></label>
+        <select id="l-grade"><option value="">변경 없음 (${GRADES[c.grade].label} 유지)</option><option value="normal">정상</option><option value="watch">관찰</option><option value="caution">주의</option><option value="alert">경보</option></select>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="saveLog('${id}')">이력 저장</button></div>`;
+  ov.classList.add('open');setTimeout(()=>{const n=$('#l-note');if(n)n.focus();},50);
+}
+function saveLog(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const note=$('#l-note').value.trim();
+  if(!note){$('#l-note').focus();$('#l-note').style.borderColor='var(--alert)';return;}
+  const log={date:$('#l-date').value||'2026-07-11',cat:$('#l-cat').value,author:$('#l-author').value.trim()||c.manager,note};
+  c.logs=c.logs||[];c.logs.push(log);
+  const ng=$('#l-grade').value;
+  if(ng&&ng!==c.grade){
+    const old=c.grade;c.change=GRADE_RANK[ng]-GRADE_RANK[old]?(GRADE_RANK[ng]>GRADE_RANK[old]?-((GRADE_RANK[ng]-GRADE_RANK[old])*3):((GRADE_RANK[old]-GRADE_RANK[ng])*3)):c.change;
+    c.grade=ng;c.score={normal:80,watch:64,caution:52,alert:36}[ng];
+    log.cat='등급조정';
+  }
+  save();restoreAddModal();render();openCompany(id);
+  toast('사후관리 이력이 저장되었습니다');
+}
+function restoreAddModal(){
+  closeModals();
+  $('#add-overlay').querySelector('.modal').innerHTML=ADD_MODAL_HTML;
+  bindAddModal();
+}
+
+/* ---- 주가 정보 수정 ---- */
+function editPricePrompt(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const ov=$('#add-overlay');
+  ov.querySelector('.modal').innerHTML=`
+    <div class="modal-head"><h3>취득단가·전일종가 수정 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="field-2">
+        <div class="field"><label>취득단가 <span class="hint">· 원/주</span></label><input type="number" id="p-acq" min="0" value="${c.acqPrice||''}" placeholder="0"></div>
+        <div class="field"><label>전일종가 <span class="hint">· 원/주</span></label><input type="number" id="p-prev" min="0" value="${c.prevClose||''}" placeholder="0"></div>
+      </div>
+      <div class="field"><label>손절선 <span class="hint">· 원/주 · 전일종가가 이 값 이하이면 이탈 경보</span></label><input type="number" id="p-stop" min="0" value="${c.stopLoss||''}" placeholder="예) 30000"></div>
+      <div class="field"><label>종가 기준일</label><input type="date" id="p-date" value="${c.priceDate||'2026-07-10'}"></div>
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5">취득단가는 매입 시점 단가입니다. <b>전일종가는 금융위원회 주식시세정보(공공데이터포털) 연동으로 매 영업일 자동 갱신</b>되며, 취득단가 대비 증감률이 자동 계산됩니다. 필요 시 이 화면에서 직접 수정할 수도 있습니다.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="savePrice('${id}')">저장</button></div>`;
+  ov.classList.add('open');setTimeout(()=>{const a=$('#p-acq');if(a)a.focus();},50);
+}
+function savePrice(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  c.acqPrice=+$('#p-acq').value||0;
+  c.prevClose=+$('#p-prev').value||0;
+  c.stopLoss=+$('#p-stop').value||0;
+  c.priceDate=$('#p-date').value||'';
+  save();restoreAddModal();render();openCompany(id);
+  toast('주가 정보가 저장되었습니다');
+}
+
+/* ---- 관심기업 입력정보 수정 ---- */
+function editInfoPrompt(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const ov=$('#add-overlay');
+  ov.querySelector('.modal').innerHTML=`
+    <div class="modal-head"><h3>관심기업 정보 수정 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>기업명</label><input type="text" id="i-name" value="${esc(c.name)}"></div>
+      <div class="field-2">
+        <div class="field">
+          <label>딜 유형</label>
+          <select id="i-type">
+            <option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='주식_프로젝트'?' selected':''}>주식_프로젝트</option><option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='기타'?' selected':''}>기타</option>
+          </select>
+        </div>
+        <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="i-code" value="${esc(c.code||'')}"></div>
+      </div>
+      <div class="field"><label>업종 <span class="hint">· 자동 분류가 안 됐거나 틀렸으면 직접 입력</span></label><input type="text" id="i-industry" value="${esc(c.industry||'')}" placeholder="예) 반도체와반도체장비"></div>
+      <div class="field-2">
+        <div class="field"><label>만기일</label><input type="date" id="i-maturity" value="${c.maturity||''}"></div>
+        <div class="field">
+          <label>관리팀</label>
+          <select id="i-team">
+            <option${c.team==='IB금융1팀'?' selected':''}>IB금융1팀</option><option${c.team==='IB금융2팀'?' selected':''}>IB금융2팀</option><option${c.team==='IB금융3팀'?' selected':''}>IB금융3팀</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>담당자</label><input type="text" id="i-mgr" value="${esc(c.manager||'')}"></div>
+      <div class="field-2">
+        <div class="field"><label>법인등록번호 <span class="hint">· 13자리</span></label><input type="text" id="i-crno" value="${esc(c.crno||'')}" maxlength="13"></div>
+        <div class="field"><label>사업연도</label><input type="number" id="i-bizyear" value="${esc(c.bizYear||'')}" min="2000" max="2100"></div>
+      </div>
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5">종목코드가 있으면 DART 재무제표를 우선 조회하고, 없으면 법인등록번호로 금융위원회 기업 재무정보를 조회합니다. 종목코드·법인등록번호·사업연도를 바꾸고 저장하면 그 값 기준으로 다시 조회합니다.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="saveInfo('${id}')">저장</button></div>`;
+  ov.classList.add('open');setTimeout(()=>{const n=$('#i-name');if(n)n.focus();},50);
+}
+function saveInfo(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const name=$('#i-name').value.trim();
+  if(!name){$('#i-name').focus();$('#i-name').style.borderColor='var(--alert)';return;}
+  const prevCrno=c.crno,prevBizYear=c.bizYear,prevCode=c.code;
+  c.name=name;
+  c.type=$('#i-type').value;
+  c.code=$('#i-code').value.trim();
+  c.industry=$('#i-industry').value.trim()||'자동 분류';
+  c.maturity=$('#i-maturity').value;
+  c.team=$('#i-team').value;
+  c.manager=$('#i-mgr').value.trim()||'미지정';
+  c.crno=$('#i-crno').value.trim();
+  c.bizYear=$('#i-bizyear').value.trim();
+  save();restoreAddModal();render();openCompany(id);
+  toast('관심기업 정보가 저장되었습니다');
+  const changed=c.crno!==prevCrno||c.bizYear!==prevBizYear||c.code!==prevCode;
+  if(c.bizYear&&(c.code||c.crno)&&changed)fetchCompanyFinancials(c.id,c.crno,c.bizYear);
+}
+
+/* ---- 요약재무제표 직접 입력 (자동조회로 데이터를 못 찾은 경우 수동 입력) ---- */
+const FIN_MANUAL_ROWS=[['매출액','f-sale','예) 1,234.5억원'],['영업이익','f-op','예) 123.4억원'],['당기순이익','f-net','예) 98.7억원'],['총자산','f-asset','예) 5,000억원'],['총부채','f-debt','예) 2,000억원'],['부채비율','f-debtRto','예) 66.7%'],['영업이익률','f-opm','예) 10.0%'],['순이익률','f-npm','예) 8.0%'],['ROE','f-roe','예) 12.5%'],['당좌비율','f-quick','예) 110.0%']];
+function editFinPrompt(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const cur={};(c.fin||[]).forEach(f=>{cur[f.k]=f.v;});
+  const ov=$('#add-overlay');
+  ov.querySelector('.modal').innerHTML=`
+    <div class="modal-head"><h3>요약재무제표 직접 입력 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
+    <div class="modal-body">
+      ${FIN_MANUAL_ROWS.map(([label,id2,ph])=>{const isPct=['부채비율','영업이익률','순이익률','ROE','당좌비율'].includes(label);return `<div class="field"><label>${label}${isPct?'':' (억원)'}</label><input type="text" id="${id2}" value="${esc(cur[label]||'')}" placeholder="${ph}"></div>`;}).join('')}
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5">자동조회로 데이터를 찾지 못했을 때 감사보고서 등을 참고해 직접 입력할 수 있습니다. 금액은 억원 단위로 입력해주세요.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="saveFin('${id}')">저장</button></div>`;
+  ov.classList.add('open');setTimeout(()=>{const n=$('#f-sale');if(n)n.focus();},50);
+}
+function saveFin(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  c.fin=FIN_MANUAL_ROWS.map(([label,id2])=>({k:label,v:$('#'+id2).value.trim()||'-',d:null,inv:label==='부채비율'}));
+  c.finSource='manual';
+  save();restoreAddModal();render();openCompany(id);
+  toast('요약재무제표가 저장되었습니다');
+}
+
+/* ---- 재무상태표/손익계산서 직접 입력 (API에 상세 데이터가 없는 비상장 기업용) ---- */
+const BS_MANUAL_ACCOUNTS=['자산총계','유동자산','비유동자산','부채총계','유동부채','비유동부채','자본총계','자본금','이익잉여금'];
+const IS_MANUAL_ACCOUNTS=['매출액','매출원가','매출총이익','판매비와관리비','영업이익','영업외수익','영업외비용','법인세비용차감전순이익','법인세비용','당기순이익'];
+function editStatementPrompt(id,kind){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const accounts=kind==='BS'?BS_MANUAL_ACCOUNTS:IS_MANUAL_ACCOUNTS;
+  const existing=kind==='BS'?(c.finBS||[]):(c.finIS||[]);
+  const cur={};existing.forEach(r=>{cur[r.account]=r;});
+  const title=kind==='BS'?'재무상태표':'손익계산서';
+  const ov=$('#add-overlay');
+  ov.querySelector('.modal').innerHTML=`
+    <div class="modal-head"><h3>${title} 직접 입력 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
+    <div class="modal-body">
+      ${accounts.map((a,i)=>`
+        <div class="field-2">
+          <div class="field"><label>${a} · 당기(억원)</label><input type="text" id="st-${kind}-this-${i}" value="${esc(cur[a]?.thisAmt||'')}" placeholder="예) 1,234.5억원"></div>
+          <div class="field"><label>${a} · 전기(억원)</label><input type="text" id="st-${kind}-prev-${i}" value="${esc(cur[a]?.prevAmt||'')}" placeholder="예) 1,000.0억원"></div>
+        </div>`).join('')}
+      <p style="font-size:11.5px;color:var(--faint);line-height:1.5">감사보고서 등을 참고해 직접 입력할 수 있습니다. 값이 없는 계정과목은 비워두면 저장되지 않습니다.</p>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="saveStatement('${id}','${kind}')">저장</button></div>`;
+  ov.classList.add('open');setTimeout(()=>{const n=$(`#st-${kind}-this-0`);if(n)n.focus();},50);
+}
+function saveStatement(id,kind){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const accounts=kind==='BS'?BS_MANUAL_ACCOUNTS:IS_MANUAL_ACCOUNTS;
+  const rows=accounts.map((a,i)=>({
+    account:a,
+    thisAmt:$(`#st-${kind}-this-${i}`).value.trim(),
+    prevAmt:$(`#st-${kind}-prev-${i}`).value.trim(),
+    d:null
+  })).filter(r=>r.thisAmt||r.prevAmt).map(r=>({...r,thisAmt:r.thisAmt||'-',prevAmt:r.prevAmt||'-'}));
+  if(kind==='BS')c.finBS=rows;else c.finIS=rows;
+  save();restoreAddModal();render();openCompany(id);
+  toast(`${kind==='BS'?'재무상태표':'손익계산서'}가 저장되었습니다`);
+}
+
+/* ---- DART 공시 수동 확인 ---- */
+function runDartCheckNow(id){
+  if(!fns){toast('공시 자동 확인은 공유 모드에서만 사용할 수 있습니다');return;}
+  const btn=$('#btn-dart-check');
+  if(btn){btn.disabled=true;btn.textContent='확인 중...';}
+  fns.httpsCallable('runDartCheckNow')()
+    .then(res=>{
+      const {added,priceUpdated,newsAdded}=res.data||{};
+      const parts=[];
+      if(added)parts.push(`새 공시 ${added}건`);
+      if(newsAdded)parts.push(`새 뉴스 ${newsAdded}건`);
+      if(priceUpdated)parts.push(`주가 ${priceUpdated}건 갱신`);
+      toast(parts.length?parts.join(' · ')+'을 불러왔습니다':'새로운 공시·뉴스·주가 변동이 없습니다');
+    })
+    .catch(err=>{
+      console.error('runDartCheckNow error',err);
+      toast('공시 확인에 실패했습니다: '+(err.message||'알 수 없는 오류'));
+    })
+    .finally(()=>{if(btn){btn.disabled=false;btn.textContent='재조회';}});
+}
+
+/* ---- Report ---- */
+function openReport(id){
+  const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const activeTrig=(c.triggers||[]).filter(t=>t.lv!=='info');
+  const body=$('#report-body');
+  body.innerHTML=`
+    <div style="border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px">
+      <div class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">오케이저축은행 IB금융본부 · 자산사후관리 보고서</div>
+      <h2 style="font-size:22px;font-weight:700;margin-top:6px">${esc(c.name)} 사후관리 현황</h2>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 2026.07.11 · 담당 ${esc(c.manager)} · 현재등급 ${GRADES[c.grade].label}</div>
+    </div>
+    <div class="rep-sec"><h4>1. 투자개요</h4>
+      <dl class="rep-kv">
+        <dt>업종</dt><dd>${esc(c.industry||'-')}</dd>
+        <dt>딜 유형</dt><dd>${esc(c.type)}</dd>
+        <dt>만기일</dt><dd>${c.maturity?c.maturity.replace(/-/g,'.'):'-'}</dd>
+        <dt>건전성 스코어</dt><dd class="mono">${c.score} / 100</dd>
+        ${(()=>{const pd=priceDelta(c);if(!pd)return c.listed?'<dt>주가</dt><dd>취득단가·종가 미입력</dd>':'<dt>상장 여부</dt><dd>비상장</dd>';return `<dt>취득단가</dt><dd class="mono">${fmtWon(pd.acq)} 원</dd><dt>전일종가</dt><dd class="mono">${fmtWon(pd.prev)} 원 ${c.priceDate?'('+fmtDate(c.priceDate)+')':''}</dd><dt>취득단가 대비</dt><dd class="mono ${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)} (${pd.diff>0?'+':''}${fmtWon(pd.diff)}원)</dd>${(()=>{const ss=stopStatus(c);if(!ss)return '<dt>손절선</dt><dd>미설정</dd>';return `<dt>손절선</dt><dd class="mono">${fmtWon(ss.sl)} 원</dd><dt>손절선 상태</dt><dd class="mono ${ss.level==='breached'?'price-down':''}">${ss.label} (전일종가 대비 ${fmtRate(ss.gap)})</dd>`;})()}`;})()}
+      </dl>
+    </div>
+    <div class="rep-sec"><h4>2. 조기경보(EWS) 현황</h4>
+      ${activeTrig.length?activeTrig.map(t=>`<div class="rep-li"><span><b>${esc(t.t)}</b> — ${esc(t.d)}</span></div>`).join(''):'<p class="rep-p">현재 감지된 이상징후가 없습니다.</p>'}
+    </div>
+    <div class="rep-sec"><h4>3. 공개 재무정보 요약</h4>
+      <dl class="rep-kv">${(c.fin||[]).map(f=>`<dt>${esc(f.k)}</dt><dd class="mono">${esc(f.v)}${f.d!=null?` (${f.d>0?'+':''}${f.d}${f.inv?'%p':'%'})`:''}</dd>`).join('')}</dl>
+    </div>
+    <div class="rep-sec"><h4>4. 최근 공시 및 뉴스</h4>
+      ${(c.disc||[]).slice(0,3).map(d=>`<div class="rep-li"><span><span class="mono">${fmtDate(d.date)}</span> [공시] ${esc(d.title)}</span></div>`).join('')}
+      ${(c.news||[]).slice(0,3).map(n=>`<div class="rep-li"><span><span class="mono">${fmtDate(n.date)}</span> [뉴스] ${esc(n.title)} (${esc(n.src)})</span></div>`).join('')}
+      ${!(c.disc||[]).length&&!(c.news||[]).length?'<p class="rep-p">해당 기간 특이 공시·뉴스가 없습니다.</p>':''}
+    </div>`;
+  $('#report-overlay').classList.add('open');
+}
+
+/* ---- 딜 유형 요약 보고서 ---- */
+function openTypeReport(type){
+  const all=type&&type!=='all';
+  const label=all?type:'전체';
+  const list=(all?state.companies.filter(c=>c.type===type):state.companies).slice()
+    .sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+  const gc={normal:0,watch:0,caution:0,alert:0};
+  list.forEach(c=>gc[c.grade]++);
+  const listed=list.filter(c=>c.listed);
+  const breached=list.filter(c=>{const s=stopStatus(c);return s&&s.level==='breached';});
+  const near=list.filter(c=>{const s=stopStatus(c);return s&&s.level==='near';});
+  const trigTotal=list.reduce((s,c)=>s+((c.triggers||[]).filter(t=>t.lv!=='info').length),0);
+  const avgScore=list.length?Math.round(list.reduce((s,c)=>s+c.score,0)/list.length):0;
+  const rates=listed.map(c=>priceDelta(c)).filter(Boolean).map(p=>p.rate);
+  const avgRate=rates.length?(rates.reduce((s,r)=>s+r,0)/rates.length):null;
+
+  const distColors={normal:'var(--normal)',watch:'var(--watch)',caution:'var(--caution)',alert:'var(--alert)'};
+  const distLabels={normal:'정상',watch:'관찰',caution:'주의',alert:'경보'};
+  const distSeg=['alert','caution','watch','normal'].filter(g=>gc[g]>0).map(g=>
+    `<span style="background:${distColors[g]};flex:${gc[g]}">${gc[g]}</span>`).join('');
+  const legend=['normal','watch','caution','alert'].map(g=>
+    `<span><i style="background:${distColors[g]}"></i>${distLabels[g]} ${gc[g]}</span>`).join('');
+
+  const rows=list.map(c=>{
+    const pd=priceDelta(c);const ss=stopStatus(c);
+    const rateTxt=pd?`<span class="${priceCls(pd.dir)}">${priceArrow(pd.dir)} ${fmtRate(pd.rate)}</span>`:'<span style="color:var(--faint)">비상장</span>';
+    const stopTxt=ss?(ss.level==='breached'?'<span class="price-down">이탈</span>':ss.level==='near'?'<span style="color:var(--watch-ink)">근접</span>':'여유'):'-';
+    return `<tr><td>${esc(c.name)}</td><td>${GRADES[c.grade].label}</td><td class="num">${c.score}</td><td class="num">${rateTxt}</td><td>${stopTxt}</td><td class="num">${c.lastCheck?c.lastCheck.replace(/-/g,'.').slice(2):'-'}</td></tr>`;
+  }).join('');
+
+  const body=$('#report-body');
+  body.innerHTML=`
+    <div style="border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px">
+      <div class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">오케이저축은행 IB금융본부 · 자산사후관리 · 딜 유형 요약</div>
+      <h2 style="font-size:22px;font-weight:700;margin-top:6px">${esc(label)} 유형 관심기업 요약 보고서</h2>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 2026.07.11 · 대상 ${list.length}개사</div>
+    </div>
+    ${!list.length?'<p class="rep-p">해당 유형에 등록된 관심기업이 없습니다.</p>':`
+    <div class="rep-sec"><h4>1. 포트폴리오 개요</h4>
+      <dl class="rep-kv">
+        <dt>대상 기업 수</dt><dd class="mono">${list.length} 개사</dd>
+        <dt>상장 / 비상장</dt><dd class="mono">${listed.length} / ${list.length-listed.length}</dd>
+        <dt>평균 건전성</dt><dd class="mono">${avgScore} / 100</dd>
+        <dt>담당자</dt><dd>${[...new Set(list.map(c=>c.manager))].join(', ')}</dd>
+        ${avgRate!=null?`<dt>평균 취득比 증감률</dt><dd class="mono ${avgRate>0?'price-up':avgRate<0?'price-down':''}">${fmtRate(avgRate)}</dd>`:''}
+      </dl>
+    </div>
+    <div class="rep-sec"><h4>2. 등급 분포</h4>
+      <div class="dist">${distSeg}</div>
+      <div class="dist-legend">${legend}</div>
+    </div>
+    <div class="rep-sec"><h4>3. 조기경보 요약</h4>
+      <dl class="rep-kv">
+        <dt>경보 · 주의</dt><dd class="mono">${gc.alert} · ${gc.caution} 건</dd>
+        <dt>활성 EWS 트리거</dt><dd class="mono">${trigTotal} 건</dd>
+        <dt>손절선 이탈 / 근접</dt><dd class="mono ${breached.length?'price-down':''}">${breached.length} / ${near.length} 건</dd>
+      </dl>
+      ${breached.length?`<div style="margin-top:10px">${breached.map(c=>`<div class="rep-li"><span><b>${esc(c.name)}</b> — 손절선 이탈 (전일종가 ${fmtWon(c.prevClose)}원 / 손절선 ${fmtWon(c.stopLoss)}원)</span></div>`).join('')}</div>`:''}
+    </div>
+    <div class="rep-sec"><h4>4. 기업별 현황</h4>
+      <table class="rep-table">
+        <thead><tr><th>기업</th><th>등급</th><th>건전성</th><th>취득比</th><th>손절</th><th>최근점검</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`}`;
+  $('#report-overlay').classList.add('open');
+}
+function bindAddModal(){
+  const sc=$('#save-company');if(sc)sc.onclick=saveCompany;
+  document.querySelectorAll('#add-overlay [data-close]').forEach(b=>b.onclick=closeModals);
+  const fn=$('#f-name');if(fn)fn.oninput=function(){this.style.borderColor='';};
+  const fl=$('#f-listed');if(fl)fl.onchange=function(){const sf=$('#f-stock-fields');if(sf)sf.style.display=this.value==='yes'?'':'none';};
+}
+
+/* ============ Init ============ */
+function init(){
+  ADD_MODAL_HTML=$('#add-overlay').querySelector('.modal').innerHTML;
+  bindAddModal();
+  $('#add-btn').onclick=openAdd;
+  document.querySelectorAll('.nav-item[data-view]').forEach(n=>{
+    n.onclick=()=>{state.view=n.dataset.view;if(n.id==='nav-list')state.view='dashboard';state.typeFilter='all';state.current=null;window.scrollTo(0,0);render();closeSidebar();};
+  });
+  document.querySelectorAll('.nav-item[data-type]').forEach(n=>{
+    n.onclick=()=>{state.view='dashboard';state.typeFilter=n.dataset.type;state.filter='all';state.current=null;window.scrollTo(0,0);render();closeSidebar();};
+  });
+  $('#search').oninput=e=>{state.query=e.target.value;if(state.view!=='dashboard'){state.view='dashboard';}render();};
+  document.querySelectorAll('#report-overlay [data-close]').forEach(b=>b.onclick=closeModals);
+  document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o){if(o.id==='add-overlay')restoreAddModal();else closeModals();}}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=document.querySelector('.overlay.open');if(open){if(open.id==='add-overlay')restoreAddModal();else closeModals();}}});
+  // mobile menu
+  const mb=$('#menu-btn');
+  const checkMobile=()=>{mb.style.display=window.innerWidth<=760?'flex':'none';};
+  checkMobile();window.addEventListener('resize',checkMobile);
+  mb.onclick=()=>$('#sidebar').classList.toggle('open');
+  if(FIREBASE_ENABLED){
+    setupAuthGate();
+  }else{
+    $('#app-root').style.display='';
+    load(render);
+  }
+}
+function closeSidebar(){if(window.innerWidth<=760)$('#sidebar').classList.remove('open');}
+window.openAdd=openAdd;window.restoreAddModal=restoreAddModal;window.saveLog=saveLog;window.savePrice=savePrice;window.editPricePrompt=editPricePrompt;window.saveInfo=saveInfo;window.editInfoPrompt=editInfoPrompt;window.saveFin=saveFin;window.editFinPrompt=editFinPrompt;window.saveStatement=saveStatement;window.editStatementPrompt=editStatementPrompt;
+init();
+</script>
+</body>
+</html>
