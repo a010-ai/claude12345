@@ -651,7 +651,7 @@ const firebaseConfig = {
   appId: "1:1068240873005:web:9f37a1e8be541447e4baa4"
 };
 const FIREBASE_ENABLED = typeof firebase!=='undefined' && firebaseConfig.apiKey && firebaseConfig.apiKey!=='YOUR_API_KEY';
-let db=null, docRef=null, auth=null, fns=null, applyingRemote=false;
+let db=null, docRef=null, auth=null, fns=null, applyingRemote=false, unsubscribe=null;
 
 function setSyncFlag(on,text){
   const f=$('#sync-flag');if(!f)return;
@@ -677,7 +677,7 @@ function load(cb){
   }
   docRef=db.collection('watchlist').doc('shared');
   let firstLoad=true;
-  docRef.onSnapshot(snap=>{
+  unsubscribe=docRef.onSnapshot(snap=>{
     if(snap.exists && snap.data().companies){
       state.companies=snap.data().companies;
     }else if(firstLoad){
@@ -708,8 +708,8 @@ function setupAuthGate(){
   db=firebase.firestore();
   auth=firebase.auth();
   fns=firebase.app().functions('asia-northeast3');
-  // 공개 모드: 로그인 없이 바로 대시보드를 표시합니다. (로그인 게이트를 다시 켜려면 PUBLIC_MODE=false)
-  const PUBLIC_MODE=true;
+  // true로 바꾸면 로그인 없이 대시보드가 공개됩니다.
+  const PUBLIC_MODE=false;
   if(PUBLIC_MODE){
     $('#login-screen').style.display='none';
     $('#app-root').style.display='';
@@ -727,6 +727,11 @@ function setupAuthGate(){
       if(!dataLoaded){dataLoaded=true;load(render);}
     }else{
       dataLoaded=false;
+      if(unsubscribe){unsubscribe();unsubscribe=null;}
+      docRef=null;
+      Object.assign(state,{companies:[],view:'dashboard',current:null,filter:'all',typeFilter:'all',query:''});
+      $('#content').innerHTML='';$('#report-body').innerHTML='';$('#search').value='';
+      restoreAddModal();closeModals();
       $('#app-root').style.display='none';
       $('#user-bar').style.display='none';
       $('#login-screen').style.display='flex';
@@ -755,6 +760,11 @@ function setupAuthGate(){
 const $=s=>document.querySelector(s);
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+/* 기준일: 사용자 PC의 현재 날짜 (YYYY-MM-DD) */
+const toYmd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>toYmd(new Date());
+/* 직전 평일 (공휴일은 반영하지 않음) */
+function prevWeekday(){const d=new Date();do{d.setDate(d.getDate()-1);}while(d.getDay()===0||d.getDay()===6);return toYmd(d);}
 const fmtDate=d=>d?d.replace(/-/g,'.').slice(2):'';
 function gradeChip(g){const G=GRADES[g];return `<span class="grade ${G.cls}"><span class="gd"></span>${G.label}</span>`;}
 function trendMark(d,inv){
@@ -832,7 +842,8 @@ function renderDashboard(){
   const scope=typed?cos.filter(c=>c.type===state.typeFilter):cos;
   const alertN=scope.filter(c=>c.grade==='alert').length;
   const cautionN=scope.filter(c=>c.grade==='caution').length;
-  const dueSoon=scope.filter(c=>c.nextCheck&&daysUntil(c.nextCheck)<=7).length;
+  const dueSoon=scope.filter(c=>{if(!c.nextCheck)return false;const n=daysUntil(c.nextCheck);return n>=0&&n<=7;}).length;
+  const overdue=scope.filter(c=>c.nextCheck&&daysUntil(c.nextCheck)<0).length;
   const stopBreached=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='breached';}).length;
   const stopNear=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='near';}).length;
   const listedN=scope.filter(c=>c.listed).length;
@@ -842,7 +853,7 @@ function renderDashboard(){
   stats.appendChild(statCard(typed?`${state.typeFilter} 기업`:'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 담당 ${new Set(scope.map(c=>c.manager)).size}명`));
   stats.appendChild(statCard('경보 · 주의',`${alertN+cautionN}`,'건',`경보 ${alertN} · 주의 ${cautionN}`,(alertN?'alert-accent':cautionN?'caution-accent':'')));
   stats.appendChild(statCard('손절선 알림',stopBreached,'건',`이탈 ${stopBreached} · 근접 ${stopNear}`,(stopBreached?'alert-accent':stopNear?'caution-accent':'')));
-  stats.appendChild(statCard(typed?'상장 기업':'금주 점검예정',typed?listedN:dueSoon,typed?'개':'건',typed?`비상장 ${scope.length-listedN} · 손절추적 대상 ${listedN}`:'향후 7일 이내 사후점검'));
+  stats.appendChild(statCard(typed?'상장 기업':'금주 점검예정',typed?listedN:dueSoon,typed?'개':'건',typed?`비상장 ${scope.length-listedN} · 손절추적 대상 ${listedN}`:`향후 7일 이내 · 기한 경과 ${overdue}건`));
   frag.appendChild(stats);
 
   if(!cos.length){frag.appendChild(emptyState());return frag;}
@@ -1012,7 +1023,7 @@ function collectFeed(){
   return evts.sort((a,b)=>b.rank-a.rank);
 }
 
-function daysUntil(d){const t=new Date(d)-new Date('2026-07-11');return Math.ceil(t/86400000);}
+function daysUntil(d){const t=new Date(d)-new Date(today());return Math.ceil(t/86400000);}
 
 function emptyState(){
   const e=el('div','section');
@@ -1366,13 +1377,13 @@ function saveCompany(){
     id:'c'+Date.now(),name,industry:autoIndustry(name),code:$('#f-code').value.trim(),
     type:$('#f-type').value,maturity:$('#f-maturity').value,crno,bizYear,
     team:$('#f-team').value,manager:$('#f-mgr').value.trim()||'미지정',grade,score:scoreByGrade,change:0,
-    listed:isListed,acqPrice:isListed?(+$('#f-acq').value||0):0,prevClose:isListed?(+$('#f-prev').value||0):0,stopLoss:isListed?(+$('#f-stop').value||0):0,priceDate:isListed?'2026-07-10':'',
-    lastCheck:'2026-07-11',nextCheck:'',
+    listed:isListed,acqPrice:isListed?(+$('#f-acq').value||0):0,prevClose:isListed?(+$('#f-prev').value||0):0,stopLoss:isListed?(+$('#f-stop').value||0):0,priceDate:isListed?prevWeekday():'',
+    lastCheck:today(),nextCheck:'',
     fin:[
       {k:'매출액',v:'집계중',d:null},{k:'영업이익',v:'집계중',d:null},
       {k:'부채비율',v:'집계중',d:null,inv:true},{k:'이자보상배율',v:'집계중',d:null},{k:'유동비율',v:'집계중',d:null}],
     disc:[],news:[],triggers:grade==='normal'?[]:[{lv:grade==='alert'?'alert':'warn',t:'초기 등급 지정',d:'등록 시 '+GRADES[grade].label+' 등급으로 지정됨 · 세부 트리거 점검 필요'}],
-    logs:[{date:'2026-07-11',cat:'정기점검',author:$('#f-mgr').value.trim()||'미지정',note:'관심기업으로 신규 등록. 공개 재무정보·공시·뉴스 모니터링 활성화. 초기 등급: '+GRADES[grade].label+'.'}]
+    logs:[{date:today(),cat:'정기점검',author:$('#f-mgr').value.trim()||'미지정',note:'관심기업으로 신규 등록. 공개 재무정보·공시·뉴스 모니터링 활성화. 초기 등급: '+GRADES[grade].label+'.'}]
   };
   state.companies.push(co);save();closeModals();
   state.view='dashboard';state.filter='all';render();
@@ -1413,7 +1424,7 @@ function addLogPrompt(id){
     <div class="modal-body">
       <div class="field-2">
         <div class="field"><label>구분</label><select id="l-cat"><option>정기점검</option><option>현장실사</option><option>재무리뷰</option><option>약정점검</option><option>등급조정</option><option>기타</option></select></div>
-        <div class="field"><label>점검일</label><input type="date" id="l-date" value="2026-07-11"></div>
+        <div class="field"><label>점검일</label><input type="date" id="l-date" value="${today()}"></div>
       </div>
       <div class="field"><label>담당자</label><input type="text" id="l-author" value="${esc(c.manager)}"></div>
       <div class="field"><label>내용</label><textarea id="l-note" placeholder="점검 내용, 특이사항, 조치사항 등을 기록합니다"></textarea></div>
@@ -1429,7 +1440,7 @@ function saveLog(id){
   const c=state.companies.find(x=>x.id===id);if(!c)return;
   const note=$('#l-note').value.trim();
   if(!note){$('#l-note').focus();$('#l-note').style.borderColor='var(--alert)';return;}
-  const log={date:$('#l-date').value||'2026-07-11',cat:$('#l-cat').value,author:$('#l-author').value.trim()||c.manager,note};
+  const log={date:$('#l-date').value||today(),cat:$('#l-cat').value,author:$('#l-author').value.trim()||c.manager,note};
   c.logs=c.logs||[];c.logs.push(log);
   const ng=$('#l-grade').value;
   if(ng&&ng!==c.grade){
@@ -1458,7 +1469,7 @@ function editPricePrompt(id){
         <div class="field"><label>전일종가 <span class="hint">· 원/주</span></label><input type="number" id="p-prev" min="0" value="${c.prevClose||''}" placeholder="0"></div>
       </div>
       <div class="field"><label>손절선 <span class="hint">· 원/주 · 전일종가가 이 값 이하이면 이탈 경보</span></label><input type="number" id="p-stop" min="0" value="${c.stopLoss||''}" placeholder="예) 30000"></div>
-      <div class="field"><label>종가 기준일</label><input type="date" id="p-date" value="${c.priceDate||'2026-07-10'}"></div>
+      <div class="field"><label>종가 기준일</label><input type="date" id="p-date" value="${c.priceDate||prevWeekday()}"></div>
       <p style="font-size:11.5px;color:var(--faint);line-height:1.5">취득단가는 매입 시점 단가입니다. <b>전일종가는 금융위원회 주식시세정보(공공데이터포털) 연동으로 매 영업일 자동 갱신</b>되며, 취득단가 대비 증감률이 자동 계산됩니다. 필요 시 이 화면에서 직접 수정할 수도 있습니다.</p>
     </div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="savePrice('${id}')">저장</button></div>`;
@@ -1621,7 +1632,7 @@ function openReport(id){
     <div style="border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px">
       <div class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">오케이저축은행 IB금융본부 · 자산사후관리 보고서</div>
       <h2 style="font-size:22px;font-weight:700;margin-top:6px">${esc(c.name)} 사후관리 현황</h2>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 2026.07.11 · 담당 ${esc(c.manager)} · 현재등급 ${GRADES[c.grade].label}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 ${today().replace(/-/g,'.')} · 담당 ${esc(c.manager)} · 현재등급 ${GRADES[c.grade].label}</div>
     </div>
     <div class="rep-sec"><h4>1. 투자개요</h4>
       <dl class="rep-kv">
@@ -1681,7 +1692,7 @@ function openTypeReport(type){
     <div style="border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px">
       <div class="mono" style="font-size:11px;letter-spacing:.1em;color:var(--muted)">오케이저축은행 IB금융본부 · 자산사후관리 · 딜 유형 요약</div>
       <h2 style="font-size:22px;font-weight:700;margin-top:6px">${esc(label)} 유형 관심기업 요약 보고서</h2>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 2026.07.11 · 대상 ${list.length}개사</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">작성기준일 ${today().replace(/-/g,'.')} · 대상 ${list.length}개사</div>
     </div>
     ${!list.length?'<p class="rep-p">해당 유형에 등록된 관심기업이 없습니다.</p>':`
     <div class="rep-sec"><h4>1. 포트폴리오 개요</h4>

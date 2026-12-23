@@ -12,6 +12,7 @@
 # watchlist (관심기업모니터링)
 
 `watchlist/public/index.html`은 2026-12-23에 배포본을 내려받아 복원한 파일입니다(배포본 최종수정 2026-11-17).
+복원 이후의 수정 내역은 git 기록을 참고하세요.
 `firebase.json`과 `.firebaserc`는 원본이 아니라 배포본의 동작을 보고 새로 작성한 것입니다.
 
 ## 구조
@@ -21,6 +22,10 @@
 - 딜 유형: 공모주일임, 주식_프로젝트, 수익증권_프로젝트, 기타
 - 등급/기본 스코어: 정상 80, 관찰 64, 주의 52, 경보 36
 - 손절선: 전일종가 ≤ 손절선이면 이탈, 10% 이내면 근접 (`stopStatus`)
+
+## 로그인·날짜
+- Firebase 이메일/비밀번호 로그인(`setupAuthGate`). 계정은 Firebase 콘솔 > Authentication에서 관리자가 발급.
+- 기준일은 `today()`(사용자 PC 날짜), 주가 기준일 기본값은 `prevWeekday()`(주말만 제외, 공휴일 미반영). 날짜를 코드에 고정하지 말 것.
 
 ## 데이터
 - Firestore 문서 하나 `watchlist/shared`의 `companies` 배열에 전체 기업을 저장하고 `onSnapshot`으로 동기화.
