@@ -1234,6 +1234,18 @@ function renderCompany(){
     left.appendChild(priceSec);
   }
 
+  // 사후관리 이력 (최신순)
+  const logs=(c.logs||[]).map((l,i)=>({l,i})).sort((a,b)=>(b.l.date||'').localeCompare(a.l.date||'')||b.i-a.i).map(x=>x.l);
+  const logSec=el('div','section');
+  logSec.appendChild(secHead('사후관리 이력',`${logs.length}건`,`<button class="btn btn-ghost" id="btn-add-log" style="padding:6px 11px;font-size:12.5px">이력 추가</button>`));
+  if(!logs.length)logSec.appendChild(el('div',null,'<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">등록된 이력이 없습니다</div>'));
+  logs.forEach(l=>{
+    logSec.appendChild(el('div','list-row',`<div class="lr-date">${esc(fmtDate(l.date))}</div>
+      <div class="lr-body"><div class="lr-title" style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;line-height:1.6">${esc(l.note)}</div>
+        <div class="lr-meta"><span class="pill info">${esc(l.cat)}</span>${esc(l.author)}</div></div>`));
+  });
+  left.appendChild(logSec);
+
   // Financials (요약재무제표)
   const finSec=el('div','section');
   const finRefetchBtn=(c.crno||c.code)?`<button class="btn btn-ghost" id="btn-fin-refetch" style="padding:6px 11px;font-size:12.5px">재조회</button>`:'';
@@ -1330,6 +1342,7 @@ function renderCompany(){
   setTimeout(()=>{
     const rb=$('#btn-report');if(rb)rb.onclick=()=>openReport(c.id);
     const ei=$('#btn-edit-info');if(ei)ei.onclick=()=>editInfoPrompt(c.id);
+    const al=$('#btn-add-log');if(al)al.onclick=()=>addLogPrompt(c.id);
     const rm=$('#btn-remove');if(rm)rm.onclick=()=>removeCompany(c.id);
     const ep=$('#btn-edit-price');if(ep)ep.onclick=()=>editPricePrompt(c.id);
     const ep2=$('#btn-edit-price2');if(ep2)ep2.onclick=()=>editPricePrompt(c.id);
