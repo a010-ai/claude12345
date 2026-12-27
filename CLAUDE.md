@@ -86,7 +86,7 @@
 - 배포와 운영 DB 쓰기는 매번 사용자 승인 후. 배포 후 `curl`로 배포본과 로컬 파일이 같은지 확인
 - 클라우드 세션에서는 GitHub Actions(`.github/workflows/deploy-watchlist.yml`)로 **화면만** 배포: 사용자 승인 후 작업 브랜치에 올리는 마지막 커밋 메시지에 `[deploy]`를 넣음. 없으면 배포되지 않음
   - GitHub 저장소 비밀값 `FIREBASE_SERVICE_ACCOUNT_IB_ASSET_PROJECT_1649D` 필요 (`firebase init hosting:github`가 등록. 그 명령이 만드는 워크플로 파일은 커밋하지 않음)
-  - 함수와 규칙은 PC에서 배포
+  - 함수와 규칙은 이 방식으로 배포되지 않으므로 PC에서 배포
 - 함수 배포가 "Billing disabled"/Healthcheck 실패로 막히면 프로젝트 결제(Blaze) 상태부터 확인
 - 새로 만든 callable이 403이면 공개 호출 권한이 안 붙은 것 → `invoker: 'public'` 확인, 안 되면 삭제 후 재생성
 
