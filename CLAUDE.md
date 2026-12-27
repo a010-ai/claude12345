@@ -26,6 +26,11 @@
 - 화면(`state.view`): `dashboard`(`renderDashboard`), `ews`(`renderEWS`), `criteria`(`renderCriteria`), `company`(`renderCompany`), `users`(`renderUsers`)
 - 보고서: 기업별 `openReport`, 유형별 `openTypeReport` (인쇄/PDF 저장)
 - 딜 유형(표시 순서): 수익증권_프로젝트, 공모주일임, Direct_프로젝트(구 주식_프로젝트), 기타_프로젝트(구 기타). 옛 이름은 읽을 때 `migrate()`로 변환
+- **검토기업_프로젝트**(`REVIEW`): 실제 투자와 무관하게 검토 중인 기업의 주가 확인용.
+  기본 '전체'(`typeFilter='all'`), 관심기업 목록 개수, 사이드바 주의 이상·조기경보 개수, 조기경보 센터에서 제외.
+  유형 칩 '전체(검토기업 포함)'(`allWithReview`) 또는 '검토기업'을 고르면 보임 (`inTypeFilter`, `isReview`). 주가 갱신 대상에는 포함
+- **매도완료**(`typeFilter='sold'`, 기업 필드 `archived`): 전량 매도 종목. 딜 유형은 그대로 두고 '매도완료' 메뉴·칩에서만 보임.
+  다른 모든 범위(전체, 검토기업 포함, 유형별), 집계, 조기경보 센터에서 제외
 - 등급/기본 스코어: 정상 80, 관찰 64, 주의 52, 경보 36
 - 대시보드 상단 **갱신하기** 버튼 → `runDartCheckNow`. 사이드바 로고 칸 오른쪽 아래에 최근 갱신 시각(문서 필드 `lastRefreshAt`, 연.월.일 시:분)
 - 사이드바 **사용자 관리**: 계정 목록·추가 (`listUsers`, `createUser`)

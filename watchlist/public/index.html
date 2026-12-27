@@ -420,6 +420,16 @@ input,select,textarea{font-family:inherit;font-size:14px}
         기타_프로젝트
         <span class="badge" data-type-count="기타_프로젝트">0</span>
       </button>
+      <button class="nav-item" data-type="검토기업_프로젝트" title="실제 투자와 무관한 검토 중 기업 (주가 확인용)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/><path d="M8.5 11h5"/></svg>
+        검토기업_프로젝트
+        <span class="badge" data-type-count="검토기업_프로젝트">0</span>
+      </button>
+      <button class="nav-item" data-type="sold" title="전량 매도한 종목 (이력)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 12 3 3 5-6"/></svg>
+        매도완료
+        <span class="badge" data-type-count="sold">0</span>
+      </button>
     </nav>
     <div class="watch-mini">
       <h4>주의 이상 기업</h4>
@@ -473,7 +483,7 @@ input,select,textarea{font-family:inherit;font-size:14px}
         <div class="field">
           <label>딜 유형</label>
           <select id="f-type">
-            <option>수익증권_프로젝트</option><option selected>공모주일임</option><option>Direct_프로젝트</option><option>기타_프로젝트</option>
+            <option>수익증권_프로젝트</option><option selected>공모주일임</option><option>Direct_프로젝트</option><option>기타_프로젝트</option><option>검토기업_프로젝트</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="f-code" placeholder="예) 000000"></div>
@@ -804,6 +814,15 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 
 /* ---- 이력(전량 매도) · 관리팀 ---- */
 const isLive=c=>!c.archived;
+/* 검토기업_프로젝트: 실제 투자와 무관하게 검토 중인 기업의 주가 확인용. 기본 '전체'·집계·조기경보에서 제외 */
+const REVIEW='검토기업_프로젝트';
+const isReview=c=>c.type===REVIEW;
+/* 유형 필터: 'all' = 검토기업 제외 전체, 'allWithReview' = 검토기업 포함 전체, 그 외 = 해당 유형만 */
+/* 'sold' = 매도완료(전량 매도, archived). 매도완료 종목은 'sold'에서만 보이고 다른 모든 범위에서 제외 */
+const SOLD='sold';
+const inTypeFilter=(c,f)=>f===SOLD?!!c.archived:c.archived?false:f==='allWithReview'?true:(!f||f==='all')?!isReview(c):c.type===f;
+const isTyped=f=>!!f&&f!=='all'&&f!=='allWithReview';
+const typeFilterLabel=f=>f==='allWithReview'?'전체(검토기업 포함)':f===REVIEW?'검토기업':f===SOLD?'매도완료':(!f||f==='all')?'전체':f;
 const histTag=c=>c.archived?' <span class="tag hist-tag">이력</span>':'';
 const teamList=list=>[...new Set(list.flatMap(c=>(c.team||'').split(',').map(t=>t.trim()).filter(Boolean)))].sort();
 const noPrice=c=>c.archived?'매도 완료':c.listed?'취득단가 미입력':'비상장';
@@ -818,21 +837,21 @@ function visibleCompanies(){
   let list=state.companies.slice();
   if(state.query){const q=state.query.toLowerCase();list=list.filter(c=>c.name.toLowerCase().includes(q)||(c.industry||'').toLowerCase().includes(q));}
   if(state.filter!=='all')list=list.filter(c=>c.grade===state.filter);
-  if(state.typeFilter!=='all')list=list.filter(c=>c.type===state.typeFilter);
+  list=list.filter(c=>inTypeFilter(c,state.typeFilter));
   return list.sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
 }
 
 /* ============ Sidebar refresh ============ */
 function refreshSidebar(){
   renderLastRefresh();
-  const alerts=state.companies.filter(c=>isLive(c)&&(c.grade==='alert'||c.grade==='caution')).length;
+  const alerts=state.companies.filter(c=>isLive(c)&&!isReview(c)&&(c.grade==='alert'||c.grade==='caution')).length;
   $('#nav-ews-count').textContent=alerts;
-  $('#nav-list-count').textContent=state.companies.length;
+  $('#nav-list-count').textContent=state.companies.filter(c=>inTypeFilter(c,'all')).length;
   document.querySelectorAll('[data-type-count]').forEach(b=>{
     const t=b.getAttribute('data-type-count');
-    b.textContent=state.companies.filter(c=>c.type===t).length;
+    b.textContent=state.companies.filter(c=>inTypeFilter(c,t)).length;
   });
-  const mini=state.companies.filter(c=>isLive(c)&&(c.grade==='alert'||c.grade==='caution'))
+  const mini=state.companies.filter(c=>isLive(c)&&!isReview(c)&&(c.grade==='alert'||c.grade==='caution'))
     .sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]);
   const wrap=$('#mini-list');wrap.innerHTML='';
   if(!mini.length){wrap.innerHTML='<div style="font-size:12px;color:var(--faint)">주의 이상 기업이 없습니다</div>';return;}
@@ -865,9 +884,12 @@ function render(){
   const c=$('#content');
   if(state.view==='dashboard'){
     c.innerHTML='';c.appendChild(renderDashboard());
-    const typed=state.typeFilter&&state.typeFilter!=='all';
-    $('#page-title').textContent=typed?state.typeFilter:'대시보드';
-    $('#page-sub').textContent=typed?`'${state.typeFilter}' 유형 관심기업만 표시합니다`:'등록된 관심기업의 사후관리 현황을 한눈에 확인합니다';
+    const tf=state.typeFilter,typed=isTyped(tf);
+    $('#page-title').textContent=tf===SOLD?'매도완료':typed?tf:'대시보드';
+    $('#page-sub').textContent=tf===SOLD?'전량 매도한 종목의 이력입니다 (전체 목록·집계·조기경보에서 제외)':tf===REVIEW?'실제 투자와 무관하게 검토 중인 기업의 주가를 확인합니다 (전체 목록·집계에서 제외)'
+      :typed?`'${tf}' 유형 관심기업만 표시합니다`
+      :tf==='allWithReview'?'검토기업을 포함한 전체 관심기업을 표시합니다'
+      :'등록된 관심기업의 사후관리 현황을 한눈에 확인합니다 (검토기업 제외)';
     $('#search-box').style.display='';setActiveNav();
   }
   else if(state.view==='ews'){c.innerHTML='';c.appendChild(renderEWS());$('#page-title').textContent='조기경보 센터';$('#page-sub').textContent='전체 관심기업의 EWS 트리거와 등급 변동을 통합 조회합니다';$('#search-box').style.display='none';setActiveNav();}
@@ -938,8 +960,8 @@ function createUserFromForm(){
 function renderDashboard(){
   const frag=document.createDocumentFragment();
   const cos=state.companies;
-  const typed=state.typeFilter&&state.typeFilter!=='all';
-  const scope=typed?cos.filter(c=>c.type===state.typeFilter):cos;
+  const typed=isTyped(state.typeFilter);
+  const scope=cos.filter(c=>inTypeFilter(c,state.typeFilter));
   const alertN=scope.filter(c=>isLive(c)&&c.grade==='alert').length;
   const cautionN=scope.filter(c=>isLive(c)&&c.grade==='caution').length;
   const dueSoon=scope.filter(c=>{const nc=nextCheckOf(c);if(!nc)return false;const n=daysUntil(nc);return n>=0&&n<=7;}).length;
@@ -951,7 +973,7 @@ function renderDashboard(){
 
   // stat strip (선택 유형 기준)
   const stats=el('div','stats');
-  stats.appendChild(statCard(typed?`${state.typeFilter} 기업`:'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 관리팀 ${teamList(scope).length}개`));
+  stats.appendChild(statCard(typed?`${typeFilterLabel(state.typeFilter)} 기업`:state.typeFilter==='allWithReview'?'관심기업 (검토 포함)':'관심기업',scope.length,'개',`업종 ${new Set(scope.map(c=>c.industry)).size}개 · 관리팀 ${teamList(scope).length}개`));
   stats.appendChild(statCard('경보 · 주의',`${alertN+cautionN}`,'건',`경보 ${alertN} · 주의 ${cautionN}`,(alertN?'alert-accent':cautionN?'caution-accent':'')));
   stats.appendChild(statCard('손절선 알림',stopBreached+stopDeferred,'건',`이탈 ${stopBreached} · 유예 ${stopDeferred} · 근접 ${stopNear}`,(stopBreached?'alert-accent':(stopDeferred||stopNear)?'caution-accent':'')));
   stats.appendChild(statCard(typed?'상장 기업':'금주 점검예정',typed?listedN:dueSoon,typed?'개':'건',typed?`비상장 ${scope.length-listedN} · 손절추적 대상 ${listedN}`:`향후 7일 이내 · 기한 경과 ${overdue}건`));
@@ -976,12 +998,12 @@ function renderDashboard(){
   // 딜 유형 필터 바
   const typeBar=el('div','type-bar');
   typeBar.appendChild(el('span','tb-label','딜 유형'));
-  const typeCounts=cos.reduce((m,c)=>{m[c.type]=(m[c.type]||0)+1;return m;},{});
-  [['all','전체',cos.length],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['Direct_프로젝트','Direct_프로젝트',typeCounts['Direct_프로젝트']||0],['기타_프로젝트','기타_프로젝트',typeCounts['기타_프로젝트']||0]].forEach(([k,lb,n])=>{
+  const typeCounts=cos.filter(isLive).reduce((m,c)=>{m[c.type]=(m[c.type]||0)+1;return m;},{});
+  [['all','전체',cos.filter(c=>inTypeFilter(c,'all')).length],['allWithReview','전체(검토기업 포함)',cos.filter(c=>inTypeFilter(c,'allWithReview')).length],['수익증권_프로젝트','수익증권_프로젝트',typeCounts['수익증권_프로젝트']||0],['공모주일임','공모주일임',typeCounts['공모주일임']||0],['Direct_프로젝트','Direct_프로젝트',typeCounts['Direct_프로젝트']||0],['기타_프로젝트','기타_프로젝트',typeCounts['기타_프로젝트']||0],[REVIEW,'검토기업',typeCounts[REVIEW]||0],[SOLD,'매도완료',cos.filter(c=>c.archived).length]].forEach(([k,lb,n])=>{
     const b=el('button','chip-btn'+(state.typeFilter===k?' on':''),`${lb}<span class="c">${n}</span>`);
     b.onclick=()=>{state.typeFilter=k;render();};typeBar.appendChild(b);
   });
-  const repBtn=el('button','btn btn-ghost',`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg> ${typed?state.typeFilter+' ':''}유형 요약 보고서`);
+  const repBtn=el('button','btn btn-ghost',`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg> ${state.typeFilter&&state.typeFilter!=='all'?typeFilterLabel(state.typeFilter)+' ':''}유형 요약 보고서`);
   repBtn.style.cssText='margin-left:auto;padding:6px 11px;font-size:12.5px';
   repBtn.onclick=()=>openTypeReport(state.typeFilter);
   typeBar.appendChild(repBtn);
@@ -1123,7 +1145,7 @@ const deferNote=ss=>`락업 해제(${ss.lockup.replace(/-/g,'.')}) 후 손절매
 
 function collectFeed(){
   const evts=[];
-  state.companies.filter(isLive).forEach(c=>{
+  state.companies.filter(c=>isLive(c)&&inTypeFilter(c,state.typeFilter)).forEach(c=>{
     const ss=stopStatus(c);
     if(ss&&ss.level==='breached')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--alert)',text:`[손절] 전일종가 ${fmtWon(c.prevClose)}원이 손절선 ${fmtWon(c.stopLoss)}원 이탈 (${fmtRate(ss.gap)})`,rank:4,tag:'손절'});
     else if(ss&&ss.level==='deferred')evts.push({id:c.id,co:c.name,grade:c.grade,color:'var(--caution)',text:`[손절매 유예] 전일종가 ${fmtWon(c.prevClose)}원이 손절선 ${fmtWon(c.stopLoss)}원 이하 (${fmtRate(ss.gap)}) · ${deferNote(ss)}`,rank:3,tag:'손절'});
@@ -1156,7 +1178,7 @@ function renderEWS(){
   const body=el('div');
   body.innerHTML=`<div class="b-row head" style="grid-template-columns:14px 1.5fr 90px 1fr 90px 96px">
     <span></span><span>기업</span><span>등급</span><span>활성 트리거</span><span style="text-align:right">등급변동</span><span style="text-align:right">건전성</span></div>`;
-  const sorted=state.companies.slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
+  const sorted=state.companies.filter(c=>inTypeFilter(c,'all')).sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
   if(!sorted.length)body.innerHTML+='<div style="padding:40px;text-align:center;color:var(--muted)">등록된 기업이 없습니다</div>';
   sorted.forEach(c=>{
     const trig=(c.triggers||[]).filter(t=>t.lv!=='info');
@@ -1662,7 +1684,7 @@ function editInfoPrompt(id,focus){
         <div class="field">
           <label>딜 유형</label>
           <select id="i-type">
-            <option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='Direct_프로젝트'?' selected':''}>Direct_프로젝트</option><option${c.type==='기타_프로젝트'?' selected':''}>기타_프로젝트</option>
+            <option${c.type==='수익증권_프로젝트'?' selected':''}>수익증권_프로젝트</option><option${c.type==='공모주일임'?' selected':''}>공모주일임</option><option${c.type==='Direct_프로젝트'?' selected':''}>Direct_프로젝트</option><option${c.type==='기타_프로젝트'?' selected':''}>기타_프로젝트</option><option${c.type==='검토기업_프로젝트'?' selected':''}>검토기업_프로젝트</option>
           </select>
         </div>
         <div class="field"><label>종목코드 <span class="hint">· 선택</span></label><input type="text" id="i-code" value="${esc(c.code||'')}"></div>
@@ -1848,9 +1870,8 @@ function openReport(id){
 
 /* ---- 딜 유형 요약 보고서 ---- */
 function openTypeReport(type){
-  const all=type&&type!=='all';
-  const label=all?type:'전체';
-  const list=(all?state.companies.filter(c=>c.type===type):state.companies).slice()
+  const label=typeFilterLabel(type);
+  const list=state.companies.filter(c=>inTypeFilter(c,type)).slice()
     .sort((a,b)=>GRADE_RANK[b.grade]-GRADE_RANK[a.grade]||a.score-b.score);
   const gc={normal:0,watch:0,caution:0,alert:0};
   list.forEach(c=>gc[c.grade]++);
