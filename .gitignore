@@ -1,0 +1,12 @@
+# 의존성·배포 캐시
+node_modules/
+.firebase/
+firebase-debug*.log
+
+# 실제 데이터·비밀번호는 절대 커밋 금지 (공개 저장소)
+backups/
+*.backup.json
+watchlist-shared_*.json
+*login*.txt
+.env
+.env.*

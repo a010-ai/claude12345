@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 로그인한 사용자만 공유 관심기업 문서(watchlist/shared)를 읽고 쓸 수 있습니다.
+    // 계정은 Firebase 콘솔 > Authentication에서 관리자가 발급합니다.
+    // 그 밖의 문서(system/dartCorpCodes 등)는 화면에서 접근할 수 없고, 서버 함수(관리자 권한)만 사용합니다.
+    match /watchlist/shared {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
