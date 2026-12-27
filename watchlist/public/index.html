@@ -128,6 +128,11 @@ input,select,textarea{font-family:inherit;font-size:14px}
 .board{overflow:hidden}
 .b-row{display:grid;grid-template-columns:14px 1.6fr 1fr .9fr 60px 106px 92px;align-items:center;gap:14px;padding:0 18px 0 0;border-bottom:1px solid var(--line-soft);position:relative;cursor:pointer;transition:background .1s}
 .listed-tag{font-size:11px;font-weight:600;color:var(--muted)}
+.brand .last-refresh{font-family:var(--mono);font-size:10.5px;color:rgba(255,255,255,.85);text-align:right;margin-top:10px;letter-spacing:.02em}
+.inv-kv{display:grid;grid-template-columns:120px 1fr;gap:9px 14px;padding:16px 18px;font-size:13px}
+.inv-kv dt{color:var(--muted)}
+.inv-kv dd{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.need-input{color:var(--brand-ink);font-weight:600;font-family:var(--sans);letter-spacing:0}
 .hist-tag{background:var(--line-soft);color:var(--muted);font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;white-space:nowrap}
 .listed-tag.is-listed{color:var(--brand-ink)}
 .b-row:last-child{border-bottom:none}
@@ -364,6 +369,7 @@ input,select,textarea{font-family:inherit;font-size:14px}
       <div class="kicker">오케이저축은행 IB금융본부 · 자산사후관리</div>
       <h1>관심기업모니터링</h1>
       <div class="sub">Watchlist Surveillance</div>
+      <div class="last-refresh" id="last-refresh" title="주가·공시·뉴스를 마지막으로 갱신한 시각">최근 갱신 -</div>
     </div>
     <nav class="nav">
       <div class="nav-label">모니터링</div>
@@ -438,6 +444,10 @@ input,select,textarea{font-family:inherit;font-size:14px}
         <svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" id="search" placeholder="기업명 검색" autocomplete="off">
       </div>
+      <button class="btn btn-ghost" id="refresh-btn" title="주가·공시·뉴스를 지금 최신으로 갱신합니다">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span id="refresh-btn-text">갱신하기</span>
+      </button>
       <button class="btn btn-primary" id="add-btn">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
         관심기업 추가
@@ -688,6 +698,7 @@ function load(cb){
   unsubscribe=docRef.onSnapshot(snap=>{
     if(snap.exists && snap.data().companies){
       state.companies=migrate(snap.data().companies);
+      state.lastRefreshAt=snap.data().lastRefreshAt||null;
     }else if(firstLoad){
       state.companies=localLoad()||seed();
       docRef.set({companies:state.companies,updatedAt:Date.now()});
@@ -705,7 +716,7 @@ function load(cb){
 function save(){
   localSave();
   if(FIREBASE_ENABLED && docRef && !applyingRemote){
-    docRef.set({companies:state.companies,updatedAt:Date.now()}).catch(err=>console.error('save error',err));
+    docRef.set({companies:state.companies,updatedAt:Date.now()},{merge:true}).catch(err=>console.error('save error',err));
   }
 }
 
@@ -789,6 +800,12 @@ const isLive=c=>!c.archived;
 const histTag=c=>c.archived?' <span class="tag hist-tag">이력</span>':'';
 const teamList=list=>[...new Set(list.flatMap(c=>(c.team||'').split(',').map(t=>t.trim()).filter(Boolean)))].sort();
 const noPrice=c=>c.archived?'매도 완료':c.listed?'취득단가 미입력':'비상장';
+/* 만기: 공모주일임·이력 종목은 '-', 그 밖에 비어 있으면 '입력 요청' */
+const maturityText=c=>c.maturity?esc(c.maturity.replace(/-/g,'.')):(c.archived||c.type==='공모주일임')?'-':'<span class="need-input">입력 요청</span>';
+/* 연.월.일 시:분 (사용자 PC 시간대) */
+const fmtStamp=ms=>{if(!ms)return '-';const d=new Date(+ms);if(isNaN(d))return '-';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+const fmtMillion=v=>{const n=+v;if(!n&&n!==0||v===''||v==null)return '-';return `${n.toLocaleString(undefined,{maximumFractionDigits:1})}백만원${n>=100?` <span style="color:var(--faint);font-weight:400">(${(n/100).toLocaleString(undefined,{maximumFractionDigits:2})}억)</span>`:''}`;};
+function renderLastRefresh(){const e=$('#last-refresh');if(e)e.textContent='최근 갱신 '+fmtStamp(state.lastRefreshAt);}
 
 function visibleCompanies(){
   let list=state.companies.slice();
@@ -800,6 +817,7 @@ function visibleCompanies(){
 
 /* ============ Sidebar refresh ============ */
 function refreshSidebar(){
+  renderLastRefresh();
   const alerts=state.companies.filter(c=>isLive(c)&&(c.grade==='alert'||c.grade==='caution')).length;
   $('#nav-ews-count').textContent=alerts;
   $('#nav-list-count').textContent=state.companies.length;
@@ -836,6 +854,7 @@ function setActiveNav(){
 
 function render(){
   refreshSidebar();
+  const rb=$('#refresh-btn');if(rb)rb.style.display=state.view==='dashboard'?'':'none';
   const c=$('#content');
   if(state.view==='dashboard'){
     c.innerHTML='';c.appendChild(renderDashboard());
@@ -1267,7 +1286,7 @@ function renderCompany(){
     </div>
     <div class="dh-metrics">
       <div class="dh-m"><div class="l">딜 유형</div><div class="v" style="font-size:15px">${esc(c.type)}</div></div>
-      <div class="dh-m"><div class="l">만기일</div><div class="v" style="font-size:15px">${c.maturity?c.maturity.replace(/-/g,'.'):'-'}</div></div>
+      <div class="dh-m"><div class="l">만기일</div><div class="v" style="font-size:15px">${maturityText(c)}</div></div>
       <div class="dh-m"><div class="l">건전성 스코어</div><div class="v" style="color:${scoreColor(c.score)}">${c.score}<span style="font-size:12px;color:var(--muted)"> /100</span></div></div>
       <div class="dh-m"><div class="l">활성 EWS 트리거</div><div class="v" style="color:${activeTrig?'var(--alert)':'var(--ink)'}">${activeTrig}<span style="font-size:12px;color:var(--muted)"> 건</span></div></div>
     </div>`;
@@ -1318,6 +1337,25 @@ function renderCompany(){
       hs.map(h=>`<tr><td>${esc(h.name)}</td><td>${esc(h.team)}</td><td>${esc(h.manager||'미지정')}</td><td class="num">${(+h.qty||0).toLocaleString()}주</td><td>${esc(h.lockup||'-')}</td><td class="num">${esc(h.tradableDate||'-')}</td></tr>`).join('')
     }</tbody>`;
     hSec.appendChild(ht);left.appendChild(hSec);
+  }
+
+  // 투자 정보
+  {
+    const iv=c.invest||{};
+    const has=Object.values(iv).some(v=>v!==''&&v!=null);
+    const invSec=el('div','section');
+    invSec.appendChild(secHead('투자 정보',null,`<button class="btn btn-ghost" id="btn-edit-invest" style="padding:6px 11px;font-size:12.5px">수정</button>`));
+    const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+    invSec.appendChild(el('dl','inv-kv',has?[
+      row('관리팀',esc(c.team||'-')),
+      row('담당자',esc(iv.manager||'-')),
+      row('투자자산',esc(iv.asset||'-')),
+      row('기초세부자산',esc(iv.subAsset||'-')),
+      row('투자금액',fmtMillion(iv.amountM)),
+      row('투자일',esc(iv.investDate?iv.investDate.replace(/-/g,'.'):'-')),
+      iv.note?row('비고',esc(iv.note)):''
+    ].join(''):'<dt style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:12.5px">입력된 투자 정보가 없습니다</dt>'));
+    left.appendChild(invSec);
   }
 
   // 사후관리 이력 (최신순)
@@ -1429,6 +1467,7 @@ function renderCompany(){
     const rb=$('#btn-report');if(rb)rb.onclick=()=>openReport(c.id);
     const ei=$('#btn-edit-info');if(ei)ei.onclick=()=>editInfoPrompt(c.id);
     const al=$('#btn-add-log');if(al)al.onclick=()=>addLogPrompt(c.id);
+    const ivb=$('#btn-edit-invest');if(ivb)ivb.onclick=()=>editInfoPrompt(c.id,'invest');
     const rm=$('#btn-remove');if(rm)rm.onclick=()=>removeCompany(c.id);
     const ep=$('#btn-edit-price');if(ep)ep.onclick=()=>editPricePrompt(c.id);
     const ep2=$('#btn-edit-price2');if(ep2)ep2.onclick=()=>editPricePrompt(c.id);
@@ -1584,8 +1623,9 @@ function savePrice(id){
 }
 
 /* ---- 관심기업 입력정보 수정 ---- */
-function editInfoPrompt(id){
+function editInfoPrompt(id,focus){
   const c=state.companies.find(x=>x.id===id);if(!c)return;
+  const iv=c.invest||{};
   const ov=$('#add-overlay');
   ov.querySelector('.modal').innerHTML=`
     <div class="modal-head"><h3>관심기업 정보 수정 · ${esc(c.name)}</h3><button class="x" onclick="restoreAddModal()">✕</button></div>
@@ -1619,9 +1659,24 @@ function editInfoPrompt(id){
         <div class="field"><label>사업연도</label><input type="number" id="i-bizyear" value="${esc(c.bizYear||'')}" min="2000" max="2100"></div>
       </div>
       <p style="font-size:11.5px;color:var(--faint);line-height:1.5">종목코드가 있으면 DART 재무제표를 우선 조회하고, 없으면 법인등록번호로 금융위원회 기업 재무정보를 조회합니다. 종목코드·법인등록번호·사업연도를 바꾸고 저장하면 그 값 기준으로 다시 조회합니다.</p>
+      <h4 id="i-invest-head" style="font-size:13px;font-weight:700;margin:20px 0 12px;padding-top:16px;border-top:1px solid var(--line-soft)">투자 정보</h4>
+      <div class="field"><label>담당자 <span class="hint">· 일임별로 다르면 "일임명: 이름 직급" 형식</span></label><input type="text" id="i-inv-manager" value="${esc(iv.manager||'')}"></div>
+      <div class="field-2">
+        <div class="field"><label>투자자산</label><input type="text" id="i-inv-asset" value="${esc(iv.asset||'')}" placeholder="예) 수익증권, 보통주"></div>
+        <div class="field"><label>기초세부자산</label><input type="text" id="i-inv-sub" value="${esc(iv.subAsset||'')}" placeholder="예) 보통주, RCPS"></div>
+      </div>
+      <div class="field-2">
+        <div class="field"><label>투자금액 <span class="hint">· 백만원</span></label><input type="number" step="0.1" id="i-inv-amount" value="${iv.amountM??''}"></div>
+        <div class="field"><label>투자일 <span class="hint">· 공모주는 청약일</span></label><input type="date" id="i-inv-date" value="${esc(iv.investDate||'')}"></div>
+      </div>
+      <div class="field"><label>비고</label><input type="text" id="i-inv-note" value="${esc(iv.note||'')}"></div>
     </div>
     <div class="modal-foot"><button class="btn btn-ghost" onclick="restoreAddModal()">취소</button><button class="btn btn-primary" onclick="saveInfo('${id}')">저장</button></div>`;
-  ov.classList.add('open');setTimeout(()=>{const n=$('#i-name');if(n)n.focus();},50);
+  ov.classList.add('open');
+  setTimeout(()=>{
+    if(focus==='invest'){const h=$('#i-invest-head');if(h)h.scrollIntoView({block:'start'});const m=$('#i-inv-manager');if(m)m.focus({preventScroll:true});}
+    else{const n=$('#i-name');if(n)n.focus();}
+  },50);
 }
 function saveInfo(id){
   const c=state.companies.find(x=>x.id===id);if(!c)return;
@@ -1637,6 +1692,10 @@ function saveInfo(id){
   c.archived=$('#i-archived').value==='1';
   c.crno=$('#i-crno').value.trim();
   c.bizYear=$('#i-bizyear').value.trim();
+  const amt=$('#i-inv-amount').value.trim();
+  c.invest={...(c.invest||{}),
+    manager:$('#i-inv-manager').value.trim(),asset:$('#i-inv-asset').value.trim(),subAsset:$('#i-inv-sub').value.trim(),
+    amountM:amt===''?null:+amt,investDate:$('#i-inv-date').value,note:$('#i-inv-note').value.trim()};
   save();restoreAddModal();render();openCompany(id);
   toast('관심기업 정보가 저장되었습니다');
   const changed=c.crno!==prevCrno||c.bizYear!==prevBizYear||c.code!==prevCode;
@@ -1704,10 +1763,12 @@ function saveStatement(id,kind){
 }
 
 /* ---- DART 공시 수동 확인 ---- */
-function runDartCheckNow(id){
-  if(!fns){toast('공시 자동 확인은 공유 모드에서만 사용할 수 있습니다');return;}
-  const btn=$('#btn-dart-check');
-  if(btn){btn.disabled=true;btn.textContent='확인 중...';}
+function runDartCheckNow(id,srcBtn){
+  if(!fns){toast('갱신은 공유 모드(로그인 상태)에서만 사용할 수 있습니다');return;}
+  const btn=srcBtn||$('#btn-dart-check');
+  const label=btn&&btn.querySelector('span')?btn.querySelector('span'):btn;
+  const orig=label?label.textContent:'';
+  if(btn){btn.disabled=true;label.textContent='갱신 중...';}
   fns.httpsCallable('runDartCheckNow')()
     .then(res=>{
       const {added,priceUpdated,newsAdded}=res.data||{};
@@ -1719,9 +1780,9 @@ function runDartCheckNow(id){
     })
     .catch(err=>{
       console.error('runDartCheckNow error',err);
-      toast('공시 확인에 실패했습니다: '+(err.message||'알 수 없는 오류'));
+      toast('갱신에 실패했습니다: '+(err.message||'알 수 없는 오류'));
     })
-    .finally(()=>{if(btn){btn.disabled=false;btn.textContent='재조회';}});
+    .finally(()=>{if(btn){btn.disabled=false;label.textContent=orig;}});
 }
 
 /* ---- Report ---- */
@@ -1837,6 +1898,7 @@ function init(){
   ADD_MODAL_HTML=$('#add-overlay').querySelector('.modal').innerHTML;
   bindAddModal();
   $('#add-btn').onclick=openAdd;
+  $('#refresh-btn').onclick=()=>runDartCheckNow(null,$('#refresh-btn'));
   document.querySelectorAll('.nav-item[data-view]').forEach(n=>{
     n.onclick=()=>{state.view=n.dataset.view;if(n.id==='nav-list')state.view='dashboard';state.typeFilter='all';state.current=null;window.scrollTo(0,0);render();closeSidebar();};
   });
