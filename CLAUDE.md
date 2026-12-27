@@ -43,7 +43,10 @@
   손절선 이하로 떨어지면 매도할 수 없으므로 "이탈" 대신 "손절매 유예"로 표시하고,
   "락업 해제(날짜) 후 손절매 규정 해당 여부 확인 필요"를 안내 (`lockupUntil`, `deferNote`). 등급은 자동으로 바꾸지 않음
 - **공모주 다음 점검일**: 공모주일임은 저장값과 상관없이 자동으로 다음 영업일(`nextCheckOf` → `nextWeekday`, 주말만 제외·공휴일 미반영)
-- 손절 기준: 일임은 공모가 대비 10% 하락. 매도가능증권으로 분류한 건은 취득단가 대비 30% 하락(비고에 기재). 수익증권 손절 기준은 미정
+- 손절 기준: 일임은 공모가 대비 10% 하락. 매도가능증권으로 분류한 건은 취득단가 대비 30% 하락(비고에 기재)
+- **수익증권 펀드 기준가**(`fundStatus`): 최근 기준가(`invest.navRecent`)가 취득시 기준가(`invest.navAcq`) 대비 30% 이상 하락하면
+  만기 도래 시 "손절매 대상", 만기 전이면 "판단 제외 (만기 미도래)". 손절 기준가 = 취득시 기준가 × 70%, 그 위 10% 이내는 "근접".
+  펀드가 담은 주식의 주가 추적은 기준가에 영향을 주므로 더블체크용으로 그대로 표시. 기업 상세 "펀드 기준가" 칸 → "기준가 입력"(`editNavPrompt`)
 - 공모주 투자일 = 청약 첫날. 일임 투자금액 = 공모가 × 보유수량(수수료 제외)
 - 관리팀(team): 마크·아너스일임은 IB금융2팀, 나머지 일임은 IB금융1팀. 두 팀에 걸치면 `IB금융1팀, IB금융2팀`. 수익증권은 IB금융1·2·3팀
 - 일임 보유수량을 적을 때는 기준일(`holdingsDate`)을 함께 기재
@@ -57,7 +60,7 @@
 - 추가 필드(선택):
   - `archived`: 전량 매도 → "이력" 표시, 손익·조기경보·주가 갱신 제외
   - `holdings[{name,team,manager,qty,lockup,tradableDate}]`, `holdingsDate`: 일임별 보유현황
-  - `invest{manager, asset, subAsset, amountM, investDate, note, positions[{item,qty,price}]}`: 투자 정보 (amountM은 백만원)
+  - `invest{manager, asset, subAsset, amountM, investDate, note, positions[{item,qty,price}], navAcq, navRecent, navDate}`: 투자 정보 (amountM은 백만원, nav*는 수익증권 펀드 기준가)
   - 기업 단위 `manager`는 화면에서 쓰지 않음 (예전 값이 남아 있을 수 있음)
 - 보안 규칙: 로그인한 사용자만 `watchlist/shared` 읽기·쓰기. 그 밖의 문서(`system/*`, `backups/*`)는 화면에서 접근 불가
 - 외부인 가입 차단: Firebase 콘솔 > Authentication > 설정 > 사용자 작업의 "만들기(가입) 사용 설정"은 **항상 해제**. 켜면 누구나 가입해 위 규칙을 통과함. 계정은 사이트의 사용자 관리(`createUser`, 관리자 권한)로만 추가
@@ -96,7 +99,7 @@
   (Playwright `page.route`로 abort). 그러면 Firebase가 비활성화되어 localStorage와 데모 데이터로 동작합니다.
 
 ## 남은 할 일 (2026-12-27 기준)
-- 수익증권 손절 기준(적용 여부, 비율) 결정 후 `stopLoss` 입력
+- 수익증권 펀드 기준가(취득시·최근) 입력 — 사용자가 직접 입력 예정
 - 수익증권 일부 종목의 투자단가(`acqPrice`) 미입력 → 사이트 기업 상세에서 확인
 - 공모주일임 종목의 기초세부자산(`invest.subAsset`) 미입력
 - 루트 `index.html`(IPO 대시보드)에 텔레그램 봇 토큰이 평문으로 있음 → BotFather에서 재발급 후 코드에서 제거
