@@ -386,6 +386,10 @@ input,select,textarea{font-family:inherit;font-size:14px}
         관심기업 목록
         <span class="badge" id="nav-list-count">0</span>
       </button>
+      <button class="nav-item" data-view="users" id="nav-users">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M18 8v6M15 11h6"/></svg>
+        사용자 관리
+      </button>
       <div class="nav-label" style="margin-top:8px">딜 유형별 보기</div>
       <button class="nav-item" data-type="수익증권_프로젝트">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15h4"/></svg>
@@ -819,6 +823,7 @@ function setActiveNav(){
   items.forEach(n=>n.classList.remove('active'));
   if(state.view==='ews'){const e=document.querySelector('.nav-item[data-view="ews"]');if(e)e.classList.add('active');return;}
   if(state.view==='criteria'){const cr=document.querySelector('.nav-item[data-view="criteria"]');if(cr)cr.classList.add('active');return;}
+  if(state.view==='users'){const u=$('#nav-users');if(u)u.classList.add('active');return;}
   if(state.view==='company')return;
   // dashboard
   if(state.typeFilter&&state.typeFilter!=='all'){
@@ -842,6 +847,65 @@ function render(){
   else if(state.view==='ews'){c.innerHTML='';c.appendChild(renderEWS());$('#page-title').textContent='조기경보 센터';$('#page-sub').textContent='전체 관심기업의 EWS 트리거와 등급 변동을 통합 조회합니다';$('#search-box').style.display='none';setActiveNav();}
   else if(state.view==='company'){c.innerHTML='';c.appendChild(renderCompany());$('#page-title').textContent='기업 상세';$('#page-sub').textContent='공개 재무·공시·뉴스 추적 및 사후관리 이력';$('#search-box').style.display='none';setActiveNav();}
   else if(state.view==='criteria'){c.innerHTML='';c.appendChild(renderCriteria());$('#page-title').textContent='기준 안내';$('#page-sub').textContent='조기경보(EWS)·공시 알람·뉴스 분류의 자동 판정 기준을 안내합니다';$('#search-box').style.display='none';setActiveNav();}
+  else if(state.view==='users'){c.innerHTML='';c.appendChild(renderUsers());$('#page-title').textContent='사용자 관리';$('#page-sub').textContent='사이트에 로그인할 수 있는 계정을 추가하고 목록을 확인합니다';$('#search-box').style.display='none';setActiveNav();}
+}
+
+/* ---- 사용자 관리 (서버 함수 createUser / listUsers) ---- */
+function renderUsers(){
+  const frag=document.createDocumentFragment();
+  const addSec=el('div','section');
+  addSec.appendChild(secHead('사용자 추가',null));
+  addSec.appendChild(el('div',null,`<div style="padding:18px">
+    <div class="field-2">
+      <div class="field"><label>이메일</label><input type="email" id="u-email" autocomplete="off" placeholder="name@company.com"></div>
+      <div class="field"><label>이름 <span class="hint">· 선택</span></label><input type="text" id="u-name" autocomplete="off" maxlength="40"></div>
+    </div>
+    <div class="field"><label>임시 비밀번호 <span class="hint">· 8자 이상, 본인에게 따로 전달하세요</span></label>
+      <div style="display:flex;gap:8px"><input type="text" id="u-pw" autocomplete="new-password" style="flex:1"><button class="btn btn-ghost" id="u-gen" type="button">자동 생성</button></div></div>
+    <div id="u-msg" style="font-size:12.5px;margin-bottom:12px;display:none"></div>
+    <button class="btn btn-primary" id="u-add">계정 만들기</button>
+  </div>`));
+  frag.appendChild(addSec);
+  const listSec=el('div','section');
+  listSec.appendChild(secHead('사용자 목록','<span id="u-count">불러오는 중</span>',`<button class="btn btn-ghost" id="u-reload" style="padding:6px 11px;font-size:12.5px">새로고침</button>`));
+  listSec.appendChild(el('div',null,'<div id="u-list" style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px">불러오는 중...</div>'));
+  frag.appendChild(listSec);
+  setTimeout(()=>{
+    $('#u-gen').onclick=()=>{const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const a=new Uint32Array(12);crypto.getRandomValues(a);$('#u-pw').value=[...a].map(n=>cs[n%cs.length]).join('');};
+    $('#u-add').onclick=createUserFromForm;
+    $('#u-reload').onclick=loadUserList;
+    loadUserList();
+  },0);
+  return frag;
+}
+function userMsg(text,ok){const m=$('#u-msg');if(!m)return;m.textContent=text;m.style.display='';m.style.color=ok?'var(--normal-ink)':'var(--alert)';}
+const fmtDT=s=>{if(!s)return '-';const d=new Date(s);return isNaN(d)?'-':toYmd(d);};
+function loadUserList(){
+  const box=$('#u-list');if(!box)return;
+  if(!fns){box.textContent='사용자 관리는 공유 모드(로그인 상태)에서만 사용할 수 있습니다';$('#u-count').textContent='-';return;}
+  box.textContent='불러오는 중...';
+  fns.httpsCallable('listUsers')().then(res=>{
+    const us=(res.data&&res.data.users)||[];
+    $('#u-count').textContent=`${us.length}명`;
+    const me=(auth&&auth.currentUser&&auth.currentUser.email)||'';
+    box.style.cssText='';
+    box.innerHTML=`<table class="fin-table"><thead><tr><th>이메일</th><th>이름</th><th>만든 날</th><th>마지막 로그인</th><th>상태</th></tr></thead><tbody>${
+      us.map(u=>`<tr><td>${esc(u.email)}${u.email===me?' <span class="pill info">나</span>':''}</td><td>${esc(u.displayName||'-')}</td><td class="num">${fmtDT(u.createdAt)}</td><td class="num">${fmtDT(u.lastSignIn)}</td><td>${u.disabled?'<span class="pill neu">사용 중지</span>':'<span class="pill pos">사용 중</span>'}</td></tr>`).join('')
+    }</tbody></table>`;
+  }).catch(err=>{console.error('listUsers error',err);box.textContent='목록을 불러오지 못했습니다: '+(err.message||'알 수 없는 오류');});
+}
+function createUserFromForm(){
+  if(!fns){userMsg('사용자 추가는 공유 모드(로그인 상태)에서만 사용할 수 있습니다');return;}
+  const email=$('#u-email').value.trim(),displayName=$('#u-name').value.trim(),password=$('#u-pw').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){userMsg('이메일 형식을 확인하세요');return;}
+  if(password.length<8){userMsg('비밀번호는 8자 이상이어야 합니다');return;}
+  const btn=$('#u-add');btn.disabled=true;btn.textContent='만드는 중...';
+  fns.httpsCallable('createUser')({email,password,displayName}).then(res=>{
+    userMsg(`${res.data.email} 계정을 만들었습니다. 임시 비밀번호를 본인에게 따로 전달하세요.`,true);
+    $('#u-email').value='';$('#u-name').value='';$('#u-pw').value='';
+    loadUserList();
+  }).catch(err=>{console.error('createUser error',err);userMsg('계정을 만들지 못했습니다: '+(err.message||'알 수 없는 오류'));})
+    .finally(()=>{btn.disabled=false;btn.textContent='계정 만들기';});
 }
 
 /* ---- Dashboard ---- */
