@@ -786,6 +786,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;',
 const toYmd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>toYmd(new Date());
 /* 직전 평일 (공휴일은 반영하지 않음) */
+/* 다음 평일 (공휴일은 반영하지 않음) */
+function nextWeekday(){const d=new Date();do{d.setDate(d.getDate()+1);}while(d.getDay()===0||d.getDay()===6);return toYmd(d);}
+/* 다음 점검일: 공모주일임은 매 영업일 점검이라 자동으로 다음 평일, 이력 종목은 없음 */
+const nextCheckOf=c=>c.archived?'':c.type==='공모주일임'?nextWeekday():(c.nextCheck||'');
 function prevWeekday(){const d=new Date();do{d.setDate(d.getDate()-1);}while(d.getDay()===0||d.getDay()===6);return toYmd(d);}
 const fmtDate=d=>d?d.replace(/-/g,'.').slice(2):'';
 function gradeChip(g){const G=GRADES[g];return `<span class="grade ${G.cls}"><span class="gd"></span>${G.label}</span>`;}
@@ -938,8 +942,8 @@ function renderDashboard(){
   const scope=typed?cos.filter(c=>c.type===state.typeFilter):cos;
   const alertN=scope.filter(c=>isLive(c)&&c.grade==='alert').length;
   const cautionN=scope.filter(c=>isLive(c)&&c.grade==='caution').length;
-  const dueSoon=scope.filter(c=>{if(c.archived||!c.nextCheck)return false;const n=daysUntil(c.nextCheck);return n>=0&&n<=7;}).length;
-  const overdue=scope.filter(c=>isLive(c)&&c.nextCheck&&daysUntil(c.nextCheck)<0).length;
+  const dueSoon=scope.filter(c=>{const nc=nextCheckOf(c);if(!nc)return false;const n=daysUntil(nc);return n>=0&&n<=7;}).length;
+  const overdue=scope.filter(c=>{const nc=nextCheckOf(c);return nc&&daysUntil(nc)<0;}).length;
   const stopBreached=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='breached';}).length;
   const stopNear=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='near';}).length;
   const stopDeferred=scope.filter(c=>{const s=stopStatus(c);return s&&s.level==='deferred';}).length;
@@ -1293,6 +1297,7 @@ function renderCompany(){
           ${c.listed?`<span class="tag">상장${c.market?' · '+esc(c.market):''}</span>`:'<span class="tag">비상장</span>'}
           ${c.team?`<span class="tag">${esc(c.team)}</span>`:''}
           ${c.archived?'<span class="tag hist-tag">이력 · 전량 매도</span>':''}
+          ${nextCheckOf(c)?`<span class="tag"${daysUntil(nextCheckOf(c))<0?' style="color:var(--alert-ink)"':''}>다음 점검 ${nextCheckOf(c).replace(/-/g,'.')}${c.type==='공모주일임'?' · 자동(다음 영업일)':''}</span>`:''}
         </div>
       </div>
       <div class="dh-actions">
@@ -1372,6 +1377,8 @@ function renderCompany(){
       row('투자자산',esc(iv.asset||'-')),
       row('기초세부자산',esc(iv.subAsset||'-')),
       row('투자금액',fmtMillion(iv.amountM)),
+      (iv.positions||[]).length?row('펀드 보유',(()=>{const ps=iv.positions,q=ps.reduce((n,x)=>n+(+x.qty||0),0),cost=ps.reduce((n,x)=>n+(+x.qty||0)*(+x.price||0),0);
+        return ps.map(x=>`${esc(x.item)} <span class="mono">${(+x.qty||0).toLocaleString()}주 × ${(+x.price||0).toLocaleString()}원</span>`).join('<br>')+(ps.length>1&&q?`<br><span style="color:var(--muted)">가중평균 투자단가 <span class="mono">${(cost/q).toLocaleString(undefined,{maximumFractionDigits:2})}원</span> · 합계 <span class="mono">${q.toLocaleString()}주</span></span>`:'');})()):'',
       row('투자일',esc(iv.investDate?iv.investDate.replace(/-/g,'.'):'-')),
       iv.note?row('비고',esc(iv.note)):''
     ].join(''):'<dt style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:12.5px">입력된 투자 정보가 없습니다</dt>'));
