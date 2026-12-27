@@ -1,0 +1,47 @@
+# 관심기업모니터링 화면(watchlist/public) 배포
+# 커밋 제목이나 본문에 [deploy] 를 넣어 올린 경우에만 실행됩니다. (한 번에 여러 커밋을 올리면 마지막 커밋 기준)
+# 서버 함수와 Firestore 규칙은 배포하지 않습니다.
+name: Deploy watchlist hosting
+
+on:
+  push:
+    branches:
+      - claude/gallant-heisenberg-n5pzh2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-watchlist
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'a010-ai/claude12345' && contains(github.event.head_commit.message, '[deploy]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Deploy hosting
+        uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_IB_ASSET_PROJECT_1649D }}
+          projectId: ib-asset-project-1649d
+          channelId: live
+          entryPoint: watchlist
+
+      - name: Verify live page
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS https://ib-asset-project-1649d.web.app/ -o "$RUNNER_TEMP/live.html" \
+              && cmp "$RUNNER_TEMP/live.html" watchlist/public/index.html; then
+              echo "운영 사이트가 이 커밋과 같습니다."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::운영 사이트가 이 커밋의 화면 파일과 다릅니다."
+          exit 1
