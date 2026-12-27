@@ -55,6 +55,7 @@
   - `invest{manager, asset, subAsset, amountM, investDate, note, positions[{item,qty,price}]}`: 투자 정보 (amountM은 백만원)
   - 기업 단위 `manager`는 화면에서 쓰지 않음 (예전 값이 남아 있을 수 있음)
 - 보안 규칙: 로그인한 사용자만 `watchlist/shared` 읽기·쓰기. 그 밖의 문서(`system/*`, `backups/*`)는 화면에서 접근 불가
+- 외부인 가입 차단: Firebase 콘솔 > Authentication > 설정 > 사용자 작업의 "만들기(가입) 사용 설정"은 **항상 해제**. 켜면 누구나 가입해 위 규칙을 통과함. 계정은 사이트의 사용자 관리(`createUser`, 관리자 권한)로만 추가
 
 ## 서버 함수 (`watchlist/functions/index.js`)
 모든 callable은 **로그인한 계정이면 누구나** 호출 가능, 비로그인은 `unauthenticated`.
