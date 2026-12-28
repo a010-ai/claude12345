@@ -801,8 +801,8 @@ const today=()=>toYmd(new Date());
 /* 직전 평일 (공휴일은 반영하지 않음) */
 /* 다음 평일 (공휴일은 반영하지 않음) */
 function nextWeekday(){const d=new Date();do{d.setDate(d.getDate()+1);}while(d.getDay()===0||d.getDay()===6);return toYmd(d);}
-/* 다음 점검일: 공모주일임은 매 영업일 점검이라 자동으로 다음 평일, 이력 종목은 없음 */
-const nextCheckOf=c=>c.archived?'':c.type==='공모주일임'?nextWeekday():(c.nextCheck||'');
+/* 다음 점검일: 모든 보유 종목은 매 영업일 점검이라 항상 다음 평일(익영업일). 매도완료(이력) 종목은 없음 */
+const nextCheckOf=c=>c.archived?'':nextWeekday();
 function prevWeekday(){const d=new Date();do{d.setDate(d.getDate()-1);}while(d.getDay()===0||d.getDay()===6);return toYmd(d);}
 const fmtDate=d=>d?d.replace(/-/g,'.').slice(2):'';
 function gradeChip(g){const G=GRADES[g];return `<span class="grade ${G.cls}"><span class="gd"></span>${G.label}</span>`;}
@@ -1360,7 +1360,7 @@ function renderCompany(){
           ${c.listed?`<span class="tag">상장${c.market?' · '+esc(c.market):''}</span>`:'<span class="tag">비상장</span>'}
           ${c.team?`<span class="tag">${esc(c.team)}</span>`:''}
           ${c.archived?'<span class="tag hist-tag">이력 · 전량 매도</span>':''}
-          ${nextCheckOf(c)?`<span class="tag"${daysUntil(nextCheckOf(c))<0?' style="color:var(--alert-ink)"':''}>다음 점검 ${nextCheckOf(c).replace(/-/g,'.')}${c.type==='공모주일임'?' · 자동(다음 영업일)':''}</span>`:''}
+          ${nextCheckOf(c)?`<span class="tag"${daysUntil(nextCheckOf(c))<0?' style="color:var(--alert-ink)"':''}>다음 점검 ${nextCheckOf(c).replace(/-/g,'.')} · 자동(익영업일)</span>`:''}
         </div>
       </div>
       <div class="dh-actions">
@@ -1461,7 +1461,7 @@ function renderCompany(){
       row('관리팀',esc(c.team||'-')),
       row('담당자',esc(iv.manager||'-')),
       row('투자자산',esc(iv.asset||'-')),
-      row('기초세부자산',esc(iv.subAsset||'-')),
+      row('기초세부자산',esc(iv.subAsset||(c.type==='공모주일임'?(iv.asset||'보통주'):'-'))), // 공모주는 그 자체가 기초자산
       iv.fundName?row('펀드명',esc(iv.fundName)):'',
       iv.gp?row('GP(운용사)',esc(iv.gp)):'',
       row('투자금액',fmtMillion(iv.amountM)),
