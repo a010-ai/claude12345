@@ -60,7 +60,9 @@
 - 추가 필드(선택):
   - `archived`: 전량 매도 → "이력" 표시, 손익·조기경보·주가 갱신 제외
   - `holdings[{name,team,manager,qty,lockup,tradableDate}]`, `holdingsDate`: 일임별 보유현황
-  - `invest{manager, asset, subAsset, amountM, investDate, note, positions[{item,qty,price}], navAcq, navRecent, navDate}`: 투자 정보 (amountM은 백만원, nav*는 수익증권 펀드 기준가)
+  - `invest{manager, asset, subAsset, amountM, balanceM, units, fundName, gp, investDate, stopRule, convPrice, putOption, callPeriod, callTerms, note, todo, positions[{item,qty,price}], navAcq, navRecent, navDate}`: 투자 정보
+    (amountM·balanceM은 백만원, units는 펀드좌수, nav*는 수익증권 펀드 기준가, stopRule은 비율 숫자(0.3) 또는 글자("예외대상"), todo는 후속 조치)
+- 문서 필드 `stopPolicy`: 내부 유가증권 손절매 규정 원문. "기준 안내" 화면 아래에 표시. 내부 자료라 코드·저장소에 쓰지 말고 DB에만 둘 것
   - 기업 단위 `manager`는 화면에서 쓰지 않음 (예전 값이 남아 있을 수 있음)
 - 보안 규칙: 로그인한 사용자만 `watchlist/shared` 읽기·쓰기. 그 밖의 문서(`system/*`, `backups/*`)는 화면에서 접근 불가
 - 외부인 가입 차단: Firebase 콘솔 > Authentication > 설정 > 사용자 작업의 "만들기(가입) 사용 설정"은 **항상 해제**. 켜면 누구나 가입해 위 규칙을 통과함. 계정은 사이트의 사용자 관리(`createUser`, 관리자 권한)로만 추가
